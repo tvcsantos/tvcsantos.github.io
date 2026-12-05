@@ -2,7 +2,7 @@
 $theme-color: #4B6A78;
 $text-color: #3F4650;
 $text-color-secondary: #545E6C;
-$text-grey: #97AAC3;
+$text-grey: #66758A;
 $divider: #e8e8e8;
 $lighter-grey: #ccc;
 $darker-grey: #666;
@@ -11,7 +11,7 @@ $heart: #fb866a;
 
 /* ======= Light / Dark CSS Custom Properties ======= */
 :root,
-[data-theme="light"] {
+:root[data-theme="light"] {
   --theme-color: #{$theme-color};
   --text-color: #{$text-color};
   --text-color-secondary: #{$text-color-secondary};
@@ -25,7 +25,7 @@ $heart: #fb866a;
   --main-bg: #fff;
   --hero-overlay: rgba(0, 0, 0, 0.2);
   --hero-text: #fff;
-  --hero-tagline: rgba(255, 255, 255, 0.6);
+  --hero-tagline: rgba(255, 255, 255, 0.8);
   --hero-icon: rgba(255, 255, 255, 0.8);
   --hero-icon-hover: #fff;
   --link-color: #{darken($theme-color, 15%)};
@@ -36,13 +36,15 @@ $heart: #fb866a;
   --shadow-color: rgba(0, 0, 0, 0.1);
   --badge-bg: #{$smoky-white};
   --badge-text: #{$text-color-secondary};
+  --chrome-color: #3c5560; // hero colour (theme colour under the 20% overlay), for <meta name="theme-color">
+  color-scheme: light;
 }
 
-[data-theme="dark"] {
+:root[data-theme="dark"] {
   --theme-color: #{lighten($theme-color, 10%)};
   --text-color: #dce1e8;
   --text-color-secondary: #b0b8c5;
-  --text-grey: #7a8a9e;
+  --text-grey: #8e9cb0;
   --divider: #2e3440;
   --lighter-grey: #4c566a;
   --darker-grey: #a0a9b6;
@@ -52,7 +54,7 @@ $heart: #fb866a;
   --main-bg: #272a33;
   --hero-overlay: rgba(0, 0, 0, 0.35);
   --hero-text: #eceff4;
-  --hero-tagline: rgba(255, 255, 255, 0.55);
+  --hero-tagline: rgba(255, 255, 255, 0.8);
   --hero-icon: rgba(255, 255, 255, 0.7);
   --hero-icon-hover: #fff;
   --link-color: #{lighten($theme-color, 20%)};
@@ -63,4 +65,6 @@ $heart: #fb866a;
   --shadow-color: rgba(0, 0, 0, 0.3);
   --badge-bg: #353944;
   --badge-text: #b0b8c5;
+  --chrome-color: #3e5763; // hero colour (lightened theme colour under the 35% overlay)
+  color-scheme: dark;
 }

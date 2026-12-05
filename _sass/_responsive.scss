@@ -8,14 +8,14 @@
     padding: 30px;
   }
 
-  .main-wrapper .time {
-    position: static;
-    display: block;
-    margin-top: 5px;
+  .main-wrapper .upper-row {
+    flex-direction: column;
+    gap: 0;
+    margin-bottom: 0;
   }
 
-  .main-wrapper .upper-row {
-    margin-bottom: 0;
+  .main-wrapper .time {
+    margin-top: 5px;
   }
 }
 

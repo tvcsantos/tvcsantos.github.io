@@ -1,3 +1,103 @@
+/* ======= Fonts (self-hosted Roboto, SIL OFL 1.1) ======= */
+@each $weight in 400, 500, 700, 900 {
+  @font-face {
+    font-family: "Roboto";
+    font-style: normal;
+    font-weight: $weight;
+    font-display: swap;
+    src: url("../fonts/roboto-latin-#{$weight}-normal.woff2") format("woff2");
+  }
+}
+
+/* ======= Reset (the subset of Bootstrap Reboot this site relied on) ======= */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+  line-height: 1.2;
+}
+
+p,
+ul,
+ol {
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+ul,
+ol {
+  padding-left: 2rem;
+}
+
+img,
+svg {
+  vertical-align: middle;
+}
+
+small {
+  font-size: 0.875em;
+}
+
+button {
+  margin: 0;
+  font: inherit;
+  text-transform: none;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.list-unstyled {
+  padding-left: 0;
+  list-style: none;
+}
+
+/* ======= Icons (inline SVG, see _includes/icon.html) ======= */
+.icon {
+  height: 1em;
+  width: auto;
+  vertical-align: -0.125em;
+  overflow: visible;
+  fill: currentColor;
+}
+
+.section-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+  margin: 0 0.15em 0 0.2em;
+  .icon {
+    height: 0.75em;
+    vertical-align: 0;
+    fill: #fff;
+  }
+}
+
 /* ======= Skip Link ======= */
 .skip-to-main {
   position: absolute;
@@ -23,6 +123,13 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+body.print-page {
+  padding: 0;
+  .wrapper {
+    max-width: none;
+  }
 }
 
 h1,
@@ -121,6 +228,7 @@ p {
   border-radius: 8px;
   padding: 6px 10px;
   font-size: 16px;
+  line-height: 1.5;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -129,7 +237,19 @@ p {
   &:hover {
     background: rgba(255, 255, 255, 0.25);
   }
-  .fa-caret-down {
+  &:focus-visible {
+    outline: 2px solid var(--hero-text);
+    outline-offset: 2px;
+  }
+  .theme-icon {
+    display: none;
+  }
+  &[data-pref="light"] .theme-icon-light,
+  &[data-pref="dark"] .theme-icon-dark,
+  &[data-pref="system"] .theme-icon-system {
+    display: inline-block;
+  }
+  .icon-caret-down {
     font-size: 12px;
     opacity: 0.7;
   }
@@ -167,17 +287,22 @@ p {
   font-family: inherit;
   cursor: pointer;
   transition: background 0.15s ease;
-  &:hover {
+  &:hover,
+  &:focus-visible {
     background: var(--smoky-white);
   }
-  &.active {
-    color: var(--theme-color);
+  &:focus-visible {
+    outline: 2px solid var(--link-color);
+    outline-offset: -2px;
+  }
+  &[aria-pressed="true"] {
+    color: var(--link-color);
     font-weight: 500;
   }
-  i {
+  .icon {
     width: 16px;
-    text-align: center;
     font-size: 14px;
+    vertical-align: 0;
   }
 }
 
@@ -205,8 +330,11 @@ p {
     }
   }
   .upper-row {
-    position: relative;
-    overflow: hidden;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 2px 16px;
     margin-bottom: 2px;
   }
   .job-title,
@@ -218,10 +346,8 @@ p {
     font-weight: 500;
   }
   .time {
-    position: absolute;
-    right: 0;
-    top: 0;
     color: var(--text-grey);
+    flex-shrink: 0;
   }
   .company,
   .university {
@@ -340,7 +466,19 @@ p {
     font-size: 11px;
   }
 
-  .fa-heart {
+  .icon-heart {
     color: var(--heart);
+  }
+}
+
+/* ======= Reduced motion ======= */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

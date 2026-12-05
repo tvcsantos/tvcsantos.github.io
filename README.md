@@ -1,71 +1,36 @@
-# tvcsantos.github.io
+# tiago.santos.com.pt
 
-<!--
-<a href="https://jekyll-themes.com">
-<img src="https://img.shields.io/badge/featured%20on-JT-red.svg" height="20" alt="Jekyll Themes Shield" >
-</a>
+Source for my résumé site, served at <https://tiago.santos.com.pt> via GitHub Pages.
 
-# Orbit
-> This theme is designed by Xiaoying Riley at [3rd Wave Media](http://themes.3rdwavemedia.com/).
-> Visit her [website](http://themes.3rdwavemedia.com/) for more themes.
+Built with [Jekyll](https://jekyllrb.com), based on the
+[Orbit](https://themes.3rdwavemedia.com/) template by Xiaoying Riley (CC BY 3.0) as adapted in
+[sharu725/online-cv](https://github.com/sharu725/online-cv).
 
-I have made this into a Jekyll Theme. Checkout the live demo [here](https://online-cv.webjeda.com).
+## Editing
 
-<table>
-  <tr>
-    <th>Desktop</th>
-    <th>Mobile</th>
-  </tr>
-  <tr>
-    <td>
-        <img src="https://online-cv.webjeda.com/assets/images/desktop.png?raw=true" width="600"/>
-    </td>
-    <td>
-        <img src="https://online-cv.webjeda.com/assets/images/mobile.png?raw=true" width="250"/>
-    </td>
-  </tr>
-</table>
+All content lives in [`_data/data.yml`](_data/data.yml). Site-wide settings (URL, title,
+meta description, colour skin) are in [`_config.yml`](_config.yml).
 
-## Installation
+A printable version of the page is served at `/print`.
 
-* [Fork](https://github.com/sharu725/online-cv/fork) the repository
-* Go to settings and set master branch as Github Pages source.
-* Your new site should be ready at `https://<username>.github.io/online-cv/`
-* Printable version of the site can be found at `https://<username>.github.io/online-cv/print`. Use a third party link https://pdflayer.com/, https://www.web2pdfconvert.com/ etc to get the printable PDF.
+## Running locally
 
-Change all the details from one place: ``_data/data.yml``
-
-## To preview/edit localy with docker
+Requires the Ruby version in [`.ruby-version`](.ruby-version).
 
 ```sh
-docker-compose up
+make install   # bundle install
+make serve     # http://127.0.0.1:4001 with live reload
+make build     # build into _site/
 ```
 
-*docker-compose.yml* file is used to create a container that is reachable under http://localhost:4000.
-Changes *_data/data.yml* will be visible after a while.
+## Deployment
 
-## Skins
+- Pushes to `main` build and deploy to GitHub Pages ([`ci-deploy.yml`](.github/workflows/ci-deploy.yml)).
+- Pull requests build the site and check its links ([`ci-check.yml`](.github/workflows/ci-check.yml)).
 
-There are 6 color schemes available:
+## Third-party assets
 
-| Blue | Turquoise | Green |
-|---------|---------|---------|
-| <img src="https://online-cv.webjeda.com/assets/images/blue.jpg" width="300"/> | <img src="https://online-cv.webjeda.com/assets/images/turquoise.jpg" width="300"/> | <img src="https://online-cv.webjeda.com/assets/images/green.jpg" width="300"/> |
-
-| Berry | Orange | Ceramic |
-|---------|---------|---------|
-| <img src="https://online-cv.webjeda.com/assets/images/berry.jpg" width="300"/> | <img src="https://online-cv.webjeda.com/assets/images/orange.jpg" width="300"/> | <img src="https://online-cv.webjeda.com/assets/images/ceramic.jpg" width="300"/> |
-
-## Credits
-
-Thanks to [Nelson Estevão](https://github.com/nelsonmestevao) for all the [contributions](https://github.com/sharu725/online-cv/commits?author=nelsonmestevao).
-
-Thanks to [t-h-e(sfrost)](https://github.com/t-h-e) for all the [contributions](https://github.com/sharu725/online-cv/commits?author=t-h-e).
-
-Check out for more themes: [**Jekyll Themes**](http://jekyll-themes.com).
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=sharu725/online-cv&type=Date)](https://star-history.com/#sharu725/online-cv&Date)
--->
-
+- Icons: [Font Awesome Free](https://fontawesome.com) 7.3.1, inlined as SVG from
+  [`_data/icons.yml`](_data/icons.yml) (CC BY 4.0).
+- Font: [Roboto](https://github.com/googlefonts/roboto-classic), self-hosted in
+  [`assets/fonts`](assets/fonts) (SIL OFL 1.1, see [`LICENSE`](assets/fonts/LICENSE)).

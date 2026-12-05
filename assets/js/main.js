@@ -21,7 +21,8 @@ document.addEventListener('DOMContentLoaded', function () {
       var target = document.getElementById(targetId);
       if (target) {
         e.preventDefault();
-        target.scrollIntoView({ behavior: 'smooth' });
+        var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
         if (!target.hasAttribute('tabindex')) {
           target.setAttribute('tabindex', '-1');
         }
@@ -32,14 +33,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // ======= Theme Switcher =======
   var THEME_KEY = 'theme-preference';
+  var LABELS = { light: 'Light', dark: 'Dark', system: 'System' };
   var toggleBtn = document.getElementById('theme-toggle-btn');
   var dropdown = document.getElementById('theme-dropdown');
-  var themeIcon = document.getElementById('theme-icon');
+  var themeColorMeta = document.getElementById('theme-color-meta');
   var options = document.querySelectorAll('.theme-option');
-
-  function getSystemTheme() {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
+  var darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
   function getStoredPreference() {
     try {
@@ -50,27 +49,22 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function applyTheme(preference) {
-    var resolved = preference === 'system' ? getSystemTheme() : preference;
-    document.documentElement.setAttribute('data-theme', resolved);
-    updateIcon(preference);
-    updateActiveOption(preference);
-  }
+    var resolved = preference === 'system' ? (darkQuery.matches ? 'dark' : 'light') : preference;
+    var root = document.documentElement;
+    root.setAttribute('data-theme', resolved);
 
-  function updateIcon(preference) {
-    if (!themeIcon) return;
-    themeIcon.className = 'fas';
-    if (preference === 'light') {
-      themeIcon.classList.add('fa-sun');
-    } else if (preference === 'dark') {
-      themeIcon.classList.add('fa-moon');
-    } else {
-      themeIcon.classList.add('fa-desktop');
+    if (themeColorMeta) {
+      var chrome = getComputedStyle(root).getPropertyValue('--chrome-color').trim();
+      if (chrome) themeColorMeta.setAttribute('content', chrome);
     }
-  }
 
-  function updateActiveOption(preference) {
+    if (toggleBtn) {
+      toggleBtn.setAttribute('data-pref', preference);
+      toggleBtn.setAttribute('aria-label', 'Theme: ' + LABELS[preference]);
+    }
+
     options.forEach(function (opt) {
-      opt.classList.toggle('active', opt.getAttribute('data-theme') === preference);
+      opt.setAttribute('aria-pressed', opt.getAttribute('data-theme-option') === preference ? 'true' : 'false');
     });
   }
 
@@ -83,51 +77,54 @@ document.addEventListener('DOMContentLoaded', function () {
     applyTheme(preference);
   }
 
-  // Toggle dropdown open/close
+  function setOpen(open) {
+    if (!toggleBtn || !dropdown) return;
+    dropdown.classList.toggle('open', open);
+    toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
   if (toggleBtn && dropdown) {
     toggleBtn.addEventListener('click', function (e) {
       e.stopPropagation();
-      var isOpen = dropdown.classList.toggle('open');
-      toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      setOpen(!dropdown.classList.contains('open'));
+    });
+
+    // Close when keyboard focus moves to something outside the toggle.
+    // A null relatedTarget (e.g. Safari clicks, which don't focus buttons)
+    // is left to the click handlers below.
+    toggleBtn.parentNode.addEventListener('focusout', function (e) {
+      if (e.relatedTarget && !this.contains(e.relatedTarget)) setOpen(false);
+    });
+
+    // Close when clicking anywhere else
+    document.addEventListener('click', function () {
+      setOpen(false);
+    });
+
+    // Close on Escape and return focus to the toggle
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && dropdown.classList.contains('open')) {
+        setOpen(false);
+        toggleBtn.focus();
+      }
     });
   }
 
-  // Handle option selection
   options.forEach(function (opt) {
     opt.addEventListener('click', function (e) {
       e.stopPropagation();
-      var theme = this.getAttribute('data-theme');
-      setPreference(theme);
-      dropdown.classList.remove('open');
-      toggleBtn.setAttribute('aria-expanded', 'false');
+      setPreference(this.getAttribute('data-theme-option'));
+      setOpen(false);
+      if (toggleBtn) toggleBtn.focus();
     });
   });
 
-  // Close dropdown when clicking outside
-  document.addEventListener('click', function () {
-    if (dropdown) {
-      dropdown.classList.remove('open');
-      if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
-    }
+  // Follow system changes while the preference is "system"
+  darkQuery.addEventListener('change', function () {
+    if (getStoredPreference() === 'system') applyTheme('system');
   });
 
-  // Close dropdown on Escape key
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && dropdown && dropdown.classList.contains('open')) {
-      dropdown.classList.remove('open');
-      toggleBtn.setAttribute('aria-expanded', 'false');
-      toggleBtn.focus();
-    }
-  });
-
-  // Listen for system theme changes (when preference is "system")
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
-    if (getStoredPreference() === 'system') {
-      applyTheme('system');
-    }
-  });
-
-  // Initialize theme on DOMContentLoaded (complements the inline script in <head>)
+  // Sync controls with the theme the inline <head> script already applied
   applyTheme(getStoredPreference());
 
 });

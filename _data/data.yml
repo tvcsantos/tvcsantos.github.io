@@ -4,7 +4,8 @@ sidebar:
     # Profile information
     name: Tiago Santos
     tagline: Software Architect
-    avatar: tiago.jpg
+    avatar: tiago.jpg            # full size, used for link previews
+    avatar_small: tiago-200.webp # 200x200, shown on the page
 
     # Sidebar links
     email: tiago@santos.com.pt

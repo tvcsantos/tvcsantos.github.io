@@ -23,8 +23,11 @@
     padding: 30px;
   }
 
+  .main-wrapper .upper-row {
+    display: block;
+  }
+
   .main-wrapper .time {
-    position: static;
     display: block;
     margin-top: 5px;
     color: black !important;
@@ -61,9 +64,8 @@
     print-color-adjust: exact;
   }
 
-  .fa-inverse,
-  .fa-inverse:after,
-  .fa-inverse:before {
-    color: #ffffff !important;
+  .section-icon {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

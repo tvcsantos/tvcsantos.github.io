@@ -15,34 +15,34 @@
 
   <ul class="contact-icons" aria-label="Contact links">
     {% if sidebar.email %}
-    <li><a href="mailto:{{ sidebar.email }}" aria-label="Email"><i class="fas fa-envelope" aria-hidden="true"></i></a></li>
+    <li><a href="mailto:{{ sidebar.email }}" aria-label="Email">{% include icon.html name="envelope" %}</a></li>
     {% endif %}
     {% if sidebar.phone %}
-    <li><a href="tel:{{ sidebar.phone }}" aria-label="Phone"><i class="fas fa-phone" aria-hidden="true"></i></a></li>
+    <li><a href="tel:{{ sidebar.phone }}" aria-label="Phone">{% include icon.html name="phone" %}</a></li>
     {% endif %}
     {% if sidebar.linkedin %}
-    <li><a href="https://linkedin.com/in/{{ sidebar.linkedin }}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="fab fa-linkedin" aria-hidden="true"></i></a></li>
+    <li><a href="https://linkedin.com/in/{{ sidebar.linkedin }}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">{% include icon.html name="linkedin" %}</a></li>
     {% endif %}
     {% if sidebar.github %}
-    <li><a href="https://github.com/{{ sidebar.github }}" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i class="fab fa-github" aria-hidden="true"></i></a></li>
+    <li><a href="https://github.com/{{ sidebar.github }}" target="_blank" rel="noopener noreferrer" aria-label="GitHub">{% include icon.html name="github" %}</a></li>
     {% endif %}
     {% if sidebar.gitlab %}
-    <li><a href="https://gitlab.com/{{ sidebar.gitlab }}" target="_blank" rel="noopener noreferrer" aria-label="GitLab"><i class="fab fa-gitlab" aria-hidden="true"></i></a></li>
+    <li><a href="https://gitlab.com/{{ sidebar.gitlab }}" target="_blank" rel="noopener noreferrer" aria-label="GitLab">{% include icon.html name="gitlab" %}</a></li>
     {% endif %}
     {% if sidebar.bitbucket %}
-    <li><a href="https://bitbucket.org/{{ sidebar.bitbucket }}" target="_blank" rel="noopener noreferrer" aria-label="Bitbucket"><i class="fab fa-bitbucket" aria-hidden="true"></i></a></li>
+    <li><a href="https://bitbucket.org/{{ sidebar.bitbucket }}" target="_blank" rel="noopener noreferrer" aria-label="Bitbucket">{% include icon.html name="bitbucket" %}</a></li>
     {% endif %}
     {% if sidebar.twitter %}
-    <li><a href="https://twitter.com/{{ sidebar.twitter }}" target="_blank" rel="noopener noreferrer" aria-label="Twitter"><i class="fab fa-twitter" aria-hidden="true"></i></a></li>
+    <li><a href="https://twitter.com/{{ sidebar.twitter }}" target="_blank" rel="noopener noreferrer" aria-label="Twitter">{% include icon.html name="twitter" %}</a></li>
     {% endif %}
     {% if sidebar.stack-overflow %}
-    <li><a href="https://stackoverflow.com/users/{{ sidebar.stack-overflow }}" target="_blank" rel="noopener noreferrer" aria-label="Stack Overflow"><i class="fab fa-stack-overflow" aria-hidden="true"></i></a></li>
+    <li><a href="https://stackoverflow.com/users/{{ sidebar.stack-overflow }}" target="_blank" rel="noopener noreferrer" aria-label="Stack Overflow">{% include icon.html name="stack-overflow" %}</a></li>
     {% endif %}
     {% if sidebar.website %}
-    <li><a href="https://{{ sidebar.website }}" target="_blank" rel="noopener noreferrer" aria-label="Website"><i class="fas fa-globe-americas" aria-hidden="true"></i></a></li>
+    <li><a href="https://{{ sidebar.website }}" target="_blank" rel="noopener noreferrer" aria-label="Website">{% include icon.html name="globe" %}</a></li>
     {% endif %}
     {% if sidebar.pdf %}
-    <li><a href="{{ sidebar.pdf }}" target="_blank" rel="noopener noreferrer" aria-label="Resume PDF"><i class="fas fa-file-pdf" aria-hidden="true"></i></a></li>
+    <li><a href="{{ sidebar.pdf }}" target="_blank" rel="noopener noreferrer" aria-label="Resume PDF">{% include icon.html name="file-pdf" %}</a></li>
     {% endif %}
   </ul>
 

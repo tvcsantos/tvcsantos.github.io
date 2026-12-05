@@ -1,0 +1,2 @@
+{%- assign icon = site.data.icons[include.name] -%}
+<svg class="icon icon-{{ include.name }}{% if include.class %} {{ include.class }}{% endif %}" viewBox="{{ icon.viewBox }}" aria-hidden="true" focusable="false"><path d="{{ icon.path }}"/></svg>

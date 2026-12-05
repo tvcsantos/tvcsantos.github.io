@@ -1,4 +1,4 @@
-.PHONY: install build serve clean
+.PHONY: install build serve clean help
 
 install: ## Install dependencies
 	bundle install
