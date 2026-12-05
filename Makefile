@@ -6,7 +6,7 @@ install: ## Install dependencies
 build: ## Build the site
 	bundle exec jekyll build
 
-pdf: build ## Build the site and render the résumé PDF into _site/assets/docs/
+pdf: build ## Build the site and render both CV PDFs into _site/assets/docs/
 	scripts/resume-pdf.sh _site
 
 serve: ## Serve the site locally with live reload

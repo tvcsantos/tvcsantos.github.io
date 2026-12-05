@@ -9,7 +9,7 @@ sidebar:
     email: tiago@santos.com.pt
     linkedin: tvcsantos
     github: tvcsantos
-    pdf: /assets/docs/resume.pdf # generated from /print on deploy (scripts/resume-pdf.sh)
+    pdf: /assets/docs/resume.pdf # one-page CV, generated from /print on deploy (scripts/resume-pdf.sh)
 
     stack:
       - item: Kotlin

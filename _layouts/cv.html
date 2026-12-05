@@ -15,7 +15,7 @@
   <link rel="icon" href="{{ site.baseurl }}/favicon.ico">
   <link rel="stylesheet" href="{{ site.baseurl }}/assets/css/cv.css">
 </head>
-<body>
+<body{% if page.cv_variant %} class="cv-{{ page.cv_variant }}"{% endif %}>
   <main class="cv">
 
     <header class="cv-header cv-row">
@@ -89,7 +89,7 @@
     {% endif %}
 
     {% if data.projects.assignments %}
-    <section class="cv-section cv-row">
+    <section class="cv-section cv-row cv-projects">
       <h2 class="cv-label">{{ data.projects.title | default: 'Projects' }}</h2>
       <div class="cv-body">
         {% for project in data.projects.assignments %}
