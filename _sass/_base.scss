@@ -337,6 +337,24 @@ p {
     color: var(--text-grey);
   }
 
+  // Several titles at one company, newest first
+  .roles {
+    list-style: none;
+    margin: 4px 0 10px;
+    padding: 0 0 0 12px;
+    border-left: 2px solid var(--divider);
+    .upper-row {
+      margin-bottom: 0;
+    }
+    li + li {
+      margin-top: 2px;
+    }
+  }
+  .role-title {
+    color: var(--text-color-secondary);
+    font-weight: 500;
+  }
+
   .experience-tags {
     display: flex;
     flex-wrap: wrap;

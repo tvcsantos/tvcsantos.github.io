@@ -57,11 +57,26 @@
       <div class="cv-body">
         {% for job in data.experiences %}
         <article class="cv-entry">
+          {% if job.roles %}
+          <div class="cv-entry-head">
+            <h3>{{ job.company }}</h3>
+            <span class="cv-meta">{{ job.time }}</span>
+          </div>
+          <ul class="cv-roles">
+            {% for role in job.roles %}
+            <li class="cv-entry-head">
+              <span class="cv-role">{{ role.title }}</span>
+              <span class="cv-meta">{{ role.time }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
           <div class="cv-entry-head">
             <h3>{{ job.role }}</h3>
             <span class="cv-meta">{{ job.time }}</span>
           </div>
           <p class="cv-org">{{ job.company }}</p>
+          {% endif %}
           {% if job.details %}<div class="cv-text">{{ job.details | markdownify }}</div>{% endif %}
           {% if job.tags %}<p class="cv-tech">{{ job.tags | join: ' · ' }}</p>{% endif %}
         </article>

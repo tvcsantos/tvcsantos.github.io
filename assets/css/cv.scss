@@ -201,6 +201,14 @@ h3 {
   color: $muted;
 }
 
+// Several titles at one company, newest first
+.cv-roles {
+  margin: 1px 0 4px;
+  padding: 0 0 0 9px;
+  list-style: none;
+  border-left: 1px solid $rule;
+}
+
 .cv-tech {
   margin-top: 5px;
   font-size: 8pt;
@@ -240,7 +248,7 @@ $one-page-margin: 13mm;
   }
 
   .cv-header {
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
 
   .cv-name {
@@ -261,8 +269,8 @@ $one-page-margin: 13mm;
   }
 
   .cv-section {
-    padding-top: 10px;
-    margin-top: 12px;
+    padding-top: 9px;
+    margin-top: 11px;
 
     > .cv-label {
       font-size: 8pt;
@@ -271,7 +279,7 @@ $one-page-margin: 13mm;
   }
 
   .cv-entry + .cv-entry {
-    margin-top: 11px;
+    margin-top: 10px;
   }
 
   .cv-entry-head h3 {
@@ -284,6 +292,7 @@ $one-page-margin: 13mm;
 
   .cv-tech {
     margin-top: 3px;
+    font-size: 7.6pt;
   }
 
   .cv-projects {

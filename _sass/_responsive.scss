@@ -17,4 +17,14 @@
   .main-wrapper .time {
     margin-top: 5px;
   }
+
+  // Role lines are short: keep title and dates on one row
+  .main-wrapper .roles .upper-row {
+    flex-direction: row;
+    gap: 2px 12px;
+  }
+
+  .main-wrapper .roles .time {
+    margin-top: 0;
+  }
 }

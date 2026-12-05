@@ -44,9 +44,15 @@ education:
       time: 2005 — 2008
       award: Merit Scholarship | 2005 — 2006
 experiences:
-    - role: Software Architect; Software Engineer
-      time: 2023 — Present; 2019 — Present
-      company: Mercedes-Benz.io
+    # An entry has either a single `role`, or `roles` (newest first) for
+    # several titles held at the same company.
+    - company: Mercedes-Benz.io
+      time: 2019 — Present
+      roles:
+        - title: Software Architect
+          time: 2023 — Present
+        - title: Backend Engineer
+          time: 2019 — 2023
       details: |
         Designing and evolving the backend architecture for Mercedes-Benz
         After Sales digital products, spanning multiple microservices handling

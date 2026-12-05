@@ -11,12 +11,28 @@
 
     <div class="meta">
 
+      {% if experience.roles %}
+      <div class="upper-row">
+        <h3 class="job-title">{{ experience.company }}</h3>
+        <div class="time">{{ experience.time }}</div>
+      </div><!--//upper-row-->
+
+      <ul class="roles">
+        {% for role in experience.roles %}
+        <li class="upper-row">
+          <span class="role-title">{{ role.title }}</span>
+          <span class="time">{{ role.time }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
       <div class="upper-row">
         <h3 class="job-title">{{ experience.role }}</h3>
         <div class="time">{{ experience.time }}</div>
       </div><!--//upper-row-->
 
       <div class="company">{{ experience.company }}</div>
+      {% endif %}
 
     </div><!--//meta-->
 
