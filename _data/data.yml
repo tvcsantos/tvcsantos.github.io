@@ -124,9 +124,5 @@ projects:
         tagline: "A Node.js service that emulates energy meters for V2C EV wallbox dynamic power control, supporting REST and MQTT modes."
 
 footer: >
-  Designed with <i class="fas fa-heart"></i> by 
-  <a href="https://themes.3rdwavemedia.com" target="_blank" rel="nofollow noopener noreferrer">Xiaoying Riley</a><br/>
-  
-  Adapted into Jekyll Theme by <a href="https://github.com/sharu725" target="_blank" rel="noopener noreferrer">@sharu725</a><br/>
-  
-  Fork it on <a href="https://github.com/sharu725/online-cv" target="_blank" rel="noopener noreferrer">GitHub</a>
+  Designed with <i class="fas fa-heart"></i> by
+  <a href="https://themes.3rdwavemedia.com" target="_blank" rel="nofollow noopener noreferrer">Xiaoying Riley</a>

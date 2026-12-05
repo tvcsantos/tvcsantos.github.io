@@ -34,6 +34,7 @@ exclude:
   - Gemfile.lock
   - Makefile
   - LICENSE
+  - scripts
 
 # Development Settings
 port: 4001
