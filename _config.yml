@@ -2,8 +2,9 @@
 title: Tiago Santos | Software Architect
 url: 'https://tiago.santos.com.pt'
 description: >-
-  Tiago Santos, Software Architect at Mercedes-Benz.io. 10+ years designing
-  backend systems and platform infrastructure with Kotlin, Java, Spring and AWS.
+  Tiago Santos, Software Architect at Mercedes-Benz.io. 15+ years in software
+  engineering and research, designing backend systems and platform
+  infrastructure with Kotlin, Java, Spring and AWS.
 author: Tiago Santos
 
 # Theme
@@ -17,6 +18,7 @@ plugins:
 sass:
   sass_dir: _sass
   style: compressed
+  sourcemap: never # don't publish main.css.map / cv.css.map
   quiet_deps: true
   silence_deprecations:
     - import

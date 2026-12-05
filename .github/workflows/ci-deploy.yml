@@ -40,6 +40,18 @@ jobs:
       - name: Generate résumé PDF
         run: scripts/resume-pdf.sh _site
 
+      # A broken link fails the build, so nothing is deployed
+      - name: Check links
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --no-progress
+            --root-dir "${{ github.workspace }}/_site"
+            --exclude '^https://tiago\.santos\.com\.pt'
+            --exclude '^https?://([a-z]+\.)?linkedin\.com'
+            '_site/**/*.html'
+          fail: true
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
 

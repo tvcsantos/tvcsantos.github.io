@@ -19,6 +19,8 @@
   <meta property="og:url" content="{{ site_root }}">
   {% if sidebar.avatar %}
   <meta property="og:image" content="{{ site_root }}assets/images/{{ sidebar.avatar }}">
+  <meta property="og:image:width" content="600">
+  <meta property="og:image:height" content="600">
   <meta property="og:image:alt" content="{{ sidebar.name }}">
   {% endif %}
 
@@ -35,6 +37,7 @@
 
   <!-- Favicon -->
   <link rel="icon" href="{{ site.baseurl }}/favicon.ico">
+  <link rel="apple-touch-icon" href="{{ site.baseurl }}/apple-touch-icon.png">
 
   <!-- Fonts (self-hosted Roboto, see assets/fonts/LICENSE) -->
   <link rel="preload" href="{{ site.baseurl }}/assets/fonts/roboto-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
