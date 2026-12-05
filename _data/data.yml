@@ -1,6 +1,4 @@
 sidebar:
-    education: False
-
     # Profile information
     name: Tiago Santos
     tagline: Software Architect
@@ -11,13 +9,7 @@ sidebar:
     email: tiago@santos.com.pt
     linkedin: tvcsantos
     github: tvcsantos
-
-    languages:
-      - idiom: Portuguese
-        level: Native
-
-      - idiom: English
-        level: Professional
+    pdf: /assets/docs/resume.pdf # generated from /print on deploy (scripts/resume-pdf.sh)
 
     stack:
       - item: Kotlin
@@ -29,19 +21,6 @@ sidebar:
       - item: AWS
       - item: C#
       - item: Scala
-
-    interests:
-      - item: Walking, Nature, Sunsets
-        link:
-
-      - item: Music, Movies & TV Shows
-        link:
-
-      - item: Electronics, Robotics & Automation
-        link:
-
-      - item: Do It Yourself (DIY)
-        link:
 
 career-profile:
     title: About

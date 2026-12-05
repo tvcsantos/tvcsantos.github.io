@@ -18,23 +18,3 @@
     margin-top: 5px;
   }
 }
-
-/* Medium devices (desktops, 992px and up) */
-@media (min-width: 992px) {
-  .skillset .item {
-    display: flex;
-    align-items: center;
-  }
-
-  .skillset .level-title {
-    width: 30%;
-    margin-bottom: 0;
-    flex-shrink: 0;
-  }
-
-  .skillset .level-bar {
-    width: 70%;
-    position: relative;
-    top: 1px;
-  }
-}

@@ -7,7 +7,7 @@ description: >-
 author: Tiago Santos
 
 # Theme
-theme_skin: ceramic # blue turquoise green berry orange ceramic
+theme_skin: ceramic # the only skin; see _sass/skins/
 
 # Plugins
 plugins:

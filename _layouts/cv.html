@@ -1,0 +1,110 @@
+---
+---
+{%- assign data = site.data.data -%}
+{%- assign profile = data.sidebar -%}
+{%- assign site_root = site.url | append: site.baseurl -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ profile.name }} – CV</title>
+  <meta name="description" content="{{ site.description }}">
+  {% if site.author %}<meta name="author" content="{{ site.author }}">{% endif %}
+  <link rel="canonical" href="{{ site_root }}/">
+  <link rel="icon" href="{{ site.baseurl }}/favicon.ico">
+  <link rel="stylesheet" href="{{ site.baseurl }}/assets/css/cv.css">
+</head>
+<body>
+  <main class="cv">
+
+    <header class="cv-header cv-row">
+      <div class="cv-label">
+        {% if profile.avatar %}
+        <img class="cv-photo" src="{{ site.baseurl }}/assets/images/{{ profile.avatar_small | default: profile.avatar }}" alt="{{ profile.name }}" width="96" height="96">
+        {% endif %}
+      </div>
+      <div class="cv-body">
+        <h1 class="cv-name">{{ profile.name }}</h1>
+        {% if profile.tagline %}<p class="cv-headline">{{ profile.tagline }}</p>{% endif %}
+        <ul class="cv-contact">
+          {% if profile.email %}<li><a href="mailto:{{ profile.email }}">{{ profile.email }}</a></li>{% endif %}
+          {% if profile.phone %}<li><a href="tel:{{ profile.phone | remove: ' ' }}">{{ profile.phone }}</a></li>{% endif %}
+          <li><a href="{{ site_root }}/">{{ site_root | remove: 'https://' | remove: 'http://' }}</a></li>
+          {% if profile.linkedin %}<li><a href="https://www.linkedin.com/in/{{ profile.linkedin }}">linkedin.com/in/{{ profile.linkedin }}</a></li>{% endif %}
+          {% if profile.github %}<li><a href="https://github.com/{{ profile.github }}">github.com/{{ profile.github }}</a></li>{% endif %}
+        </ul>
+      </div>
+    </header>
+
+    {% if data.career-profile.summary %}
+    <section class="cv-section cv-row">
+      <h2 class="cv-label">Profile</h2>
+      <div class="cv-body cv-text">{{ data.career-profile.summary | markdownify }}</div>
+    </section>
+    {% endif %}
+
+    {% if profile.stack %}
+    <section class="cv-section cv-row">
+      <h2 class="cv-label">Core skills</h2>
+      <p class="cv-body">{{ profile.stack | map: 'item' | join: ' · ' }}</p>
+    </section>
+    {% endif %}
+
+    {% if data.experiences %}
+    <section class="cv-section cv-row">
+      <h2 class="cv-label">Experience</h2>
+      <div class="cv-body">
+        {% for job in data.experiences %}
+        <article class="cv-entry">
+          <div class="cv-entry-head">
+            <h3>{{ job.role }}</h3>
+            <span class="cv-meta">{{ job.time }}</span>
+          </div>
+          <p class="cv-org">{{ job.company }}</p>
+          {% if job.details %}<div class="cv-text">{{ job.details | markdownify }}</div>{% endif %}
+          {% if job.tags %}<p class="cv-tech">{{ job.tags | join: ' · ' }}</p>{% endif %}
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if data.education %}
+    <section class="cv-section cv-row">
+      <h2 class="cv-label">Education</h2>
+      <div class="cv-body">
+        {% for degree in data.education %}
+        <article class="cv-entry">
+          <div class="cv-entry-head">
+            <h3>{{ degree.degree }}</h3>
+            <span class="cv-meta">{{ degree.time }}</span>
+          </div>
+          <p class="cv-org">{{ degree.university }}{% if degree.details %} · {{ degree.details }}{% endif %}</p>
+          {% if degree.award %}<p class="cv-tech">{{ degree.award }}</p>{% endif %}
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if data.projects.assignments %}
+    <section class="cv-section cv-row">
+      <h2 class="cv-label">{{ data.projects.title | default: 'Projects' }}</h2>
+      <div class="cv-body">
+        {% for project in data.projects.assignments %}
+        <article class="cv-entry">
+          <div class="cv-entry-head">
+            <h3>{% if project.link %}<a href="{{ project.link }}">{{ project.title }}</a>{% else %}{{ project.title }}{% endif %}</h3>
+            {% if project.link %}<a class="cv-meta" href="{{ project.link }}">{{ project.link | remove: 'https://' | remove: 'http://' }}</a>{% endif %}
+          </div>
+          {% if project.tagline %}<p class="cv-text">{{ project.tagline }}</p>{% endif %}
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+  </main>
+</body>
+</html>

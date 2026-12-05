@@ -25,6 +25,10 @@ jobs:
         env:
           JEKYLL_ENV: production
 
+      # Renders /print to assets/docs/resume.pdf with the runner's Chrome
+      - name: Generate résumé PDF
+        run: scripts/resume-pdf.sh _site
+
       # Root-relative links are resolved against the built site. Links to the
       # live domain are skipped (they may not be deployed yet), and LinkedIn
       # blocks automated requests.

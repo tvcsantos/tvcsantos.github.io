@@ -1,53 +1,33 @@
 {% assign education = site.data.data.education %}
 {% if education %}
-  {% if site.data.data.sidebar.education %}
-  <div class="education-container container-block">
+<section class="section educations-section">
 
-    <h2 class="container-block-title">
-      Education
-    </h2>
+  <h2 class="section-title">
+    <span class="section-icon" aria-hidden="true">{% include icon.html name="graduation-cap" %}</span>
+    Education
+  </h2>
 
-    {% for graduation in education %}
-    <article class="item">
-      <h3 class="degree">{{ graduation.degree }}</h3>
-      <p class="meta">{{ graduation.university }}</p>
-      <div class="time">{{ graduation.time }}</div>
-      {% if graduation.details %}<div class="details">{{ graduation.details | markdownify }}</div>{% endif %}
-      {% if graduation.award %}<p class="meta">{{ graduation.award }}</p>{% endif %}
-    </article><!--//item-->
-    {% endfor %}
+  {% for graduation in education %}
+  <article class="item">
 
-  </div><!--//education-container-->
-  {% else %}
-  <section class="section educations-section">
+    <div class="meta">
 
-    <h2 class="section-title">
-      <span class="section-icon" aria-hidden="true">{% include icon.html name="graduation-cap" %}</span>
-      Education
-    </h2>
+      <div class="upper-row">
+        <h3 class="degree">{{ graduation.degree }}</h3>
+        <div class="time">{{ graduation.time }}</div>
+      </div><!--//upper-row-->
 
-    {% for graduation in education %}
-    <article class="item">
+      <div class="university">{{ graduation.university }}</div>
+    </div><!--//meta-->
 
-      <div class="meta">
+    {% if graduation.details %}
+    <div class="details">
+      {{ graduation.details | markdownify }}
+    </div><!--//details-->
+    {% endif %}
 
-        <div class="upper-row">
-          <h3 class="degree">{{ graduation.degree }}</h3>
-          <div class="time">{{ graduation.time }}</div>
-        </div><!--//upper-row-->
+  </article><!--//item-->
+  {% endfor %}
 
-        <div class="university">{{ graduation.university }}</div>
-      </div><!--//meta-->
-
-      {% if graduation.details %}
-      <div class="details">
-        {{ graduation.details | markdownify }}
-      </div><!--//details-->
-      {% endif %}
-
-    </article><!--//item-->
-    {% endfor %}
-
-  </section><!--//section-->
-  {% endif %}
+</section><!--//section-->
 {% endif %}

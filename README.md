@@ -21,10 +21,13 @@ Requires the Ruby version in [`.ruby-version`](.ruby-version).
 make install   # bundle install
 make serve     # http://127.0.0.1:4001 with live reload
 make build     # build into _site/
+make pdf       # build, then render /print to _site/assets/docs/resume.pdf (needs Chrome)
 ```
 
 ## Deployment
 
+- The résumé PDF linked from the page is generated from `/print` by
+  [`scripts/resume-pdf.sh`](scripts/resume-pdf.sh) during each build; it is not stored in the repo.
 - Pushes to `main` build and deploy to GitHub Pages ([`ci-deploy.yml`](.github/workflows/ci-deploy.yml)).
 - Pull requests build the site and check its links ([`ci-check.yml`](.github/workflows/ci-check.yml)).
 

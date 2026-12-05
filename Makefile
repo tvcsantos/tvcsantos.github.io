@@ -1,10 +1,13 @@
-.PHONY: install build serve clean help
+.PHONY: install build pdf serve clean help
 
 install: ## Install dependencies
 	bundle install
 
 build: ## Build the site
 	bundle exec jekyll build
+
+pdf: build ## Build the site and render the résumé PDF into _site/assets/docs/
+	scripts/resume-pdf.sh _site
 
 serve: ## Serve the site locally with live reload
 	bundle exec jekyll serve --livereload
