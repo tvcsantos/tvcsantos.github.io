@@ -1,14 +1,28 @@
-// Tiny square-wave effects; off until the visitor turns them on.
-let ctx = null;
+// Tiny square-wave effects and the music; off until the visitor turns them on.
+import { createMusic } from './music.js';
+
+let ctx = null, music = null, scene = 'day';
 export const sound = {
   on: false,
   set(on) {
     this.on = on;
-    if (on && !ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (on) ctx.resume();
+    if (on && !ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      music = createMusic(ctx);
+      music.scene(scene);
+      setInterval(() => { if (ctx.state === 'running') music.tick(); }, 100);
+      document.addEventListener('visibilitychange', () => { if (document.hidden || !this.on) ctx.suspend(); else ctx.resume(); });
+    }
+    if (on) ctx.resume(); else ctx?.suspend();
+  },
+  // 'day', 'dusk' or 'battle'
+  scene(name) {
+    scene = name;
+    if (this.on) music.scene(name);
   },
   play(name) {
     if (!this.on || !ctx) return;
+    if (name === 'win') music.duck(0.9);
     const seq = SFX[name];
     let t = ctx.currentTime;
     for (const [freq, len] of seq) {

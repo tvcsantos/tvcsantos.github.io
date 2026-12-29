@@ -43,18 +43,22 @@ export function createFx(max = 320) {
 
   return {
     points,
-    // `size` and `life` take a number or a [min, max] range.
-    burst({ at, count = 10, colors, speed = 1.5, up = 1.5, gravity = 4, drag = 1, life = [0.4, 0.8], size = [0.1, 0.2], spread = 0.1, shape = 'soft', glow = 1, alpha = 1, grow = 0 }) {
+    // `size` and `life` take a number or a [min, max] range. With `to`, each one
+    // flies there over its life instead of scattering. `round` scatters in every direction.
+    burst({ at, count = 10, colors, speed = 1.5, up = 1.5, gravity = 4, drag = 1, life = [0.4, 0.8], size = [0.1, 0.2], spread = 0.1, shape = 'soft', glow = 1, alpha = 1, grow = 0, to, round }) {
       if (isCalm()) return;
       for (let i = 0; i < count && live.length < max; i++) {
         const a = Math.random() * Math.PI * 2, v = speed * (0.4 + Math.random() * 0.6);
         color.set(colors[Math.floor(Math.random() * colors.length)]).multiplyScalar(glow);
-        live.push({
+        const p = {
           x: at.x + (Math.random() - 0.5) * spread, y: at.y + (Math.random() - 0.5) * spread, z: at.z + (Math.random() - 0.5) * spread,
           vx: Math.cos(a) * v, vy: up * (0.5 + Math.random() * 0.7), vz: Math.sin(a) * v,
           r: color.r, g: color.g, b: color.b, a: alpha, gravity, drag, grow, age: 0, life: pick(life), size: pick(size),
           shape: SHAPES[shape], turn: Math.random() * 6, spin: (Math.random() - 0.5) * 9,
-        });
+        };
+        if (round) { const h = Math.random() * 2 - 1, k = speed * (0.75 + Math.random() * 0.25), w = Math.sqrt(1 - h * h); Object.assign(p, { vx: Math.cos(a) * w * k, vy: h * k, vz: Math.sin(a) * w * k }); }
+        if (to) Object.assign(p, { vx: (to.x - p.x) / p.life, vy: (to.y - p.y) / p.life, vz: (to.z - p.z) / p.life, gravity: 0, drag: 0 });
+        live.push(p);
       }
     },
     update(dt, height) {

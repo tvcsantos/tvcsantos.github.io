@@ -1,8 +1,8 @@
 // Wild encounter: wear the creature down with good engineering, then catch it.
 import * as T from '../../lib/three.min.js';
 import { Build } from './build.js';
-import { canvasTexture, lawnMaterial, leafMat, grassMat, rng } from './materials.js';
-import { person, HERO, orb, treeGeometry, tallGrassGeometry, tuftGeometry, flowerGeometry, bushGeometry } from './models.js';
+import { canvasTexture, lawnMaterial, leafMat, grassMat, carpetMat, rng } from './materials.js';
+import { person, HERO, orb, treeGeometry, tallGrassGeometry, tuftGeometry, flowerGeometry, bushGeometry, carpetGeometry } from './models.js';
 import { creature } from './creatures.js';
 import { ui, wait, isCalm } from './ui.js';
 import { sound } from './sound.js';
@@ -76,6 +76,9 @@ export function createBattle() {
   };
   scatter(tallGrassGeometry(), grassMat, at.tall, true);
   scatter(tuftGeometry(), grassMat, at.tuft, false);
+  const turf = [];
+  for (let x = -13; x < 13; x += 0.72) for (let z = -13; z < 7; z += 0.72) turf.push([x + rand() * 0.4, z + rand() * 0.4, 0.8 + rand() * 0.6]);
+  scatter(carpetGeometry(), carpetMat(), turf, false);
   scatter(flowerGeometry('#ffffff'), leafMat, at.flower, false);
   scatter(treeGeometry('pine'), leafMat, at.pine, false);
   scatter(treeGeometry('oak'), leafMat, at.oak, false);
@@ -83,6 +86,22 @@ export function createBattle() {
   const hills = new Build({ ao: false });
   for (let i = 0; i < 7; i++) hills.ball(9 + (i % 3) * 2, '#6fae7c', -36 + i * 12, -4, -38 - (i % 2) * 5, { sy: 0.7 });
   scene.add(hills.group());
+
+  // Sunbeams slanting through the clearing
+  const beam = canvasTexture(64, 256, (c, w, h) => {
+    const across = c.createLinearGradient(0, 0, w, 0), down = c.createLinearGradient(0, 0, 0, h);
+    across.addColorStop(0, 'rgba(255,240,200,0)'); across.addColorStop(0.5, 'rgba(255,240,200,1)'); across.addColorStop(1, 'rgba(255,240,200,0)');
+    c.fillStyle = across; c.fillRect(0, 0, w, h);
+    down.addColorStop(0, 'rgba(0,0,0,0.1)'); down.addColorStop(0.35, 'rgba(0,0,0,0)'); down.addColorStop(1, 'rgba(0,0,0,1)');
+    c.globalCompositeOperation = 'destination-out'; c.fillStyle = down; c.fillRect(0, 0, w, h);
+  });
+  const beams = [[-6, -5, 1.6], [-3.4, -7, 1], [0.6, -6, 2.1], [4.6, -7.5, 1.3], [7.4, -5.5, 1.8]].map(([x, z, w]) => {
+    const m = new T.Mesh(new T.PlaneGeometry(w, 12), new T.MeshBasicMaterial({ map: beam, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false }));
+    m.position.set(x, 4.2, z);
+    m.rotation.z = 0.42;
+    scene.add(m);
+    return m.material;
+  });
 
   const hero = person(HERO);
   hero.position.set(-1.9, 0, 2.6);
@@ -93,8 +112,8 @@ export function createBattle() {
   scene.add(ball);
 
   const camera = new T.PerspectiveCamera(34, 1, 0.1, 100);
-  const HOME = new T.Vector3(2.1, 0.02, -1.6), CHEST = new T.Vector3(2.1, 0.95, -1.4);
-  const rest = new T.Vector3(), aim = new T.Vector3();
+  const HOME = new T.Vector3(2.1, 0.02, -1.6), CHEST = new T.Vector3(2.1, 0.95, -1.4), FRONT = new T.Vector3(1.95, 0.95, -0.75);
+  const rest = new T.Vector3(), aim = new T.Vector3(), at_ = new T.Vector3();
   const fx = createFx();
   scene.add(fx.points);
   let foe = null, time = 0, intro = 0, shake = 0;
@@ -109,10 +128,13 @@ export function createBattle() {
 
   return {
     scene, camera,
+    focus: () => at_.set(1.2, 0.7, -0.6).distanceTo(camera.position),
     update(dt, height) {
       time += dt;
       fx.update(dt, height);
       hero.userData.idle(isCalm() ? 1 : time);
+      beams.forEach((m, i) => { m.opacity = 0.55 + 0.2 * Math.sin((isCalm() ? 0 : time) * 0.5 + i * 1.9); });
+      if (Math.random() < dt * 5) fx.burst({ at: at_.set((Math.random() - 0.5) * 11, 0.5 + Math.random() * 2.2, -5 + Math.random() * 7), count: 1, colors: ['#fff6cf'], speed: 0.25, up: 0.12, gravity: -0.02, drag: 0.1, life: [3, 5], size: [0.035, 0.07], glow: 1.4, alpha: 0.8 });
       // Opens close on the creature, pulls back, then drifts gently
       intro = isCalm() ? 0 : Math.max(0, intro - dt / 1.7);
       shake = Math.max(0, shake - dt * 2.6);
@@ -131,16 +153,19 @@ export function createBattle() {
         if (a.t === 1) { anims.delete(a); a.done(); }
       }
     },
-    resize(aspect) {
+    resize(w, h) {
+      const aspect = w / h, low = h < 400;
       camera.aspect = aspect;
       // Narrow screens widen the lens and step back until both fighters fit
       const narrow = aspect < 1.15;
       camera.fov = narrow ? 46 : 34;
-      const dist = narrow ? Math.max(9, 3.5 / (Math.tan(camera.fov * Math.PI / 360) * aspect)) : 9.6;
+      const dist = narrow ? Math.max(9, 3.5 / (Math.tan(camera.fov * Math.PI / 360) * aspect)) : low ? 12 : 9.6;
       rest.set(-0.7, dist * (narrow ? 0.42 : 0.32), dist * 0.94);
       aim.set(0.15, narrow ? -0.6 : 0.35, 0);
       scene.fog.near = dist + 5;
       scene.fog.far = dist + 38;
+      // On a phone held sideways the panel fills the lower half, so slide the fight up above it
+      if (low) camera.setViewOffset(w, h, 0, h * 0.24, w, h); else camera.clearViewOffset();
       camera.updateProjectionMatrix();
     },
 
@@ -200,18 +225,40 @@ export function createBattle() {
           ball.visible = true;
           ball.scale.setScalar(1.3);
           await animate(0.65, t => {
-            ball.position.set(-1.6 + 3.7 * t, 1 + Math.sin(t * Math.PI) * 2.1 - 0.3 * t, 2.4 - 4 * t);
-            ball.rotation.x = -t * 12;
+            ball.position.set(-1.6 + 3.05 * t, 1 + Math.sin(t * Math.PI) * 1.45 + 0.45 * t, 2.4 - 2.5 * t);
+            ball.rotation.x = -t * Math.PI * 4;
           });
-          await animate(0.3, t => foe.scale.setScalar(1.45 * (1 - t) + 0.001));
+          // Held in the air, it draws the creature in as light
+          const pull = { colors: ['#ffffff', '#bff4ff', '#ffe9a8'], to: ball.position };
+          fx.burst({ ...pull, at: FRONT, count: 16, spread: 0.6, life: [0.4, 0.6], size: [0.8, 1.3], glow: 1.5, alpha: 0.75, grow: -0.85 });
+          await animate(0.55, t => {
+            const k = t * t;
+            foe.scale.setScalar(1.45 * (1 - k) + 0.001);
+            foe.position.x = HOME.x + (ball.position.x - HOME.x) * k;
+            foe.position.z = HOME.z + (ball.position.z - HOME.z) * k;
+            foe.userData.base = HOME.y + (ball.position.y - HOME.y) * k;
+            foe.rotation.y = -0.45 + k * 5;
+            if (t < 0.85) fx.burst({ ...pull, at: FRONT, count: 2, spread: 1.6, life: [0.2, 0.35], size: [0.12, 0.26], shape: 'star', glow: 1.8 });
+          });
           foe.visible = false;
-          fx.burst({ at: CHEST, count: 26, colors: ['#ffffff', '#ffe9a8'], speed: 1.6, up: 0.8, gravity: -0.5, drag: 2, life: [0.4, 0.8], size: [0.12, 0.28], glow: 1.5 });
-          await animate(0.35, t => { ball.position.y = 0.7 - 0.44 * t * t; ball.rotation.x = 0; });
+          foe.position.copy(HOME);
+          foe.userData.base = HOME.y;
+          foe.rotation.y = -0.45;
+          fx.burst({ at: ball.position, count: 26, colors: ['#ffffff', '#ffe9a8'], speed: 1.6, up: 0.8, gravity: -0.5, drag: 2, life: [0.4, 0.8], size: [0.12, 0.28], glow: 1.5 });
+          const from = ball.position.clone();
+          await animate(0.6, t => {
+            // One fall, one small bounce
+            const fall = t < 0.6 ? 1 - (t / 0.6) ** 2 : 0.13 * Math.sin((t - 0.6) / 0.4 * Math.PI);
+            ball.position.set(from.x + (HOME.x - 0.1 - from.x) * t, 0.26 + (from.y - 0.26) * fall, from.z + (HOME.z + 0.4 - from.z) * t);
+            ball.rotation.x = 0;
+          });
+          fx.burst({ at: ball.position, count: 8, colors: ['#e8f5c8', '#c9e79a'], speed: 1.1, up: 0.5, gravity: 1, drag: 2, life: [0.3, 0.6], size: [0.12, 0.24], alpha: 0.6 });
           const caught = Math.random() < 0.3 + 0.75 * (1 - hp / 100);
           const wobbles = caught ? 3 : 1 + Math.floor(Math.random() * 2);
           for (let i = 0; i < wobbles; i++) {
             await wait(320);
             sound.play('wobble');
+            fx.burst({ at: ball.position, count: 5, colors: ['#ffe9a8', '#bff4ff'], speed: 0.9, up: 1.1, gravity: 1.5, life: [0.3, 0.5], size: [0.09, 0.16], shape: 'star', glow: 1.7 });
             await animate(0.4, t => { ball.rotation.z = Math.sin(t * Math.PI * 2) * 0.5; });
           }
           if (caught) {

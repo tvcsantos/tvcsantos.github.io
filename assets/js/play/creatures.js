@@ -147,11 +147,15 @@ const DEX = {
     kind: 'Recursive serpent', color: '#d8343f', move: 'Tail Call',
     entry: 'Half functional, half object-oriented, and made entirely of smaller versions of itself.',
     model(b) {
-      for (let i = 0; i < 16; i++) {
-        const a = i * 0.62, r = 0.42 - i * 0.013;
-        b.box(0.3, 0.14, 0.2, i % 2 ? '#d8343f' : '#a81e2d', Math.sin(a) * r, i * 0.042, Math.cos(a) * r, { y: a, r: 0.06, seg: 2 });
-      }
-      b.cyl(0.12, 0.17, 0.36, '#d8343f', 0, 0.6, 0.12, 8);
+      // Tail on the ground, two and a bit coils, then the neck rises from the middle
+      const mix = (p, q, k) => p + (q - p) * k, ease = k => k * k * (3 - 2 * k);
+      const path = t => {
+        const a = t * 15.4 + 3.45, k = ease(Math.min(1, Math.max(0, (t - 0.7) / 0.3)));
+        const r = mix(0.5, 0.3, t), y = 0.05 + 0.42 * t;
+        return [mix(Math.sin(a) * r, 0, k), y + 0.5 * k * k, mix(Math.cos(a) * r, 0.14, k)];
+      };
+      const wide = t => 0.02 + 0.125 * Math.min(1, t * 3.2) ** 0.7 - 0.02 * Math.max(0, t - 0.8) * 5;
+      for (let i = 0; i < 18; i++) b.tube(path, wide, i % 2 ? '#d8343f' : '#a81e2d', i / 18, (i + 1) / 18);
       b.ball(0.26, '#e94b55', 0, 1.06, 0.18, { sz: 1.15 });
       b.ball(0.15, '#ffd2c2', 0, 0.98, 0.36, { sx: 1.2, sy: 0.6 });
       b.box(0.03, 0.02, 0.2, '#ffb13d', 0, 0.96, 0.52);

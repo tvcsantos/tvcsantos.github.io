@@ -24,6 +24,7 @@ The map, dialogue, badges and creatures are generated from `_data/data.yml`: a n
 new stop on the road, a new `stack` item adds a creature to catch. The code is plain ES modules
 in [`assets/js/play`](assets/js/play), with no build step. To give a stack item its own creature,
 add an entry to [`creatures.js`](assets/js/play/creatures.js); otherwise it gets a generic one.
+The music is synthesised from the note lists in [`music.js`](assets/js/play/music.js).
 
 three.js is self-hosted as a trimmed bundle; rebuild or upgrade it with
 [`scripts/vendor-three.sh`](scripts/vendor-three.sh).

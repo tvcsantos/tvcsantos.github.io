@@ -3,11 +3,13 @@
 import * as T from '../../lib/three.min.js';
 import { createWorld, BLOCKED } from './world.js';
 import { createBattle } from './battle.js';
-import { person, HERO } from './models.js';
+import { person, badge, HERO } from './models.js';
 import { createPost } from './post.js';
 import { createMotes } from './motes.js';
 import { createFx } from './fx.js';
 import { createLife } from './life.js';
+import { createMirror } from './mirror.js';
+import { createSky } from './sky.js';
 import { U } from './materials.js';
 import { creature } from './creatures.js';
 import { ui, wait, el, arrows, isCalm } from './ui.js';
@@ -41,11 +43,12 @@ async function boot() {
   /* ---------- Scene ---------- */
   const world = createWorld(cv);
   const motes = createMotes(), fx = createFx(), life = createLife(world, fx);
-  const battle = createBattle();
+  const battle = createBattle(), mirror = createMirror(renderer, -0.2);
   const scene = new T.Scene();
   scene.fog = new T.Fog('#cfeaf0', 30, 64);
   scene.background = new T.Color('#cfeaf0');
-  scene.add(world.group, motes.points, fx.points, life.group);
+  const dome = createSky();
+  scene.add(dome.mesh, world.group, motes.points, fx.points, life.group);
   const sky = new T.HemisphereLight('#ffffff', '#6f9a63', 1.6);
   const sun = new T.DirectionalLight('#ffffff', 2);
   sun.castShadow = true;
@@ -58,11 +61,11 @@ async function boot() {
   const camera = new T.PerspectiveCamera(32, 1, 0.5, 120);
 
   const DAY = [
-    { at: 0, sky: '#ffe3cf', ground: '#8fa876', sun: '#ffd3a0', fog: '#ffe6cf', tint: '#fff7ee', level: 3.0, amb: 1.75, x: 10, y: 8 },
-    { at: 0.3, sky: '#dff1ff', ground: '#93b87c', sun: '#fff3dc', fog: '#d2ecf4', tint: '#ffffff', level: 3.3, amb: 1.75, x: 6, y: 13 },
-    { at: 0.62, sky: '#fbeadc', ground: '#96a87a', sun: '#ffdca6', fog: '#ffe2bd', tint: '#fff6e8', level: 3.2, amb: 1.6, x: -8, y: 9 },
-    { at: 1, sky: '#a99be6', ground: '#6f6a92', sun: '#ff9a68', fog: '#c79ac0', tint: '#f6ecff', level: 1.9, amb: 1.7, x: -12, y: 5 },
-  ].map(k => { for (const c of ['sky', 'ground', 'sun', 'fog', 'tint']) k[c] = new T.Color(k[c]); return k; });
+    { at: 0, sky: '#ffe3cf', ground: '#8fa876', sun: '#ffd3a0', fog: '#ffe6cf', tint: '#fff7ee', top: '#62b2ee', level: 3.0, amb: 1.75, x: 10, y: 8 },
+    { at: 0.3, sky: '#dff1ff', ground: '#93b87c', sun: '#fff3dc', fog: '#d2ecf4', tint: '#ffffff', top: '#3f9fe8', level: 3.3, amb: 1.75, x: 6, y: 13 },
+    { at: 0.62, sky: '#fbeadc', ground: '#96a87a', sun: '#ffdca6', fog: '#ffe2bd', tint: '#fff6e8', top: '#5fa0e0', level: 3.2, amb: 1.6, x: -8, y: 9 },
+    { at: 1, sky: '#8f9be0', ground: '#59647f', sun: '#ffa673', fog: '#a99bc9', tint: '#f3efff', top: '#5a62b4', level: 1.7, amb: 1.45, x: -12, y: 5 },
+  ].map(k => { for (const c of ['sky', 'ground', 'sun', 'fog', 'tint', 'top']) k[c] = new T.Color(k[c]); return k; });
   function setDaylight(v, focus) {
     let i = 0;
     while (i < DAY.length - 2 && DAY[i + 1].at <= v) i++;
@@ -72,6 +75,9 @@ async function boot() {
     sky.groundColor.lerpColors(a.ground, b.ground, t);
     scene.fog.color.lerpColors(a.fog, b.fog, t);
     scene.background.copy(scene.fog.color);
+    dome.haze.copy(scene.fog.color);
+    dome.top.lerpColors(a.top, b.top, t);
+    dome.mesh.position.set(focus.x, 0, focus.z);
     post.final.uTint.value.lerpColors(a.tint, b.tint, t);
     sky.intensity = mix(a.amb, b.amb);
     sun.color.lerpColors(a.sun, b.sun, t);
@@ -81,6 +87,9 @@ async function boot() {
     sun.position.set(x + mix(a.x, b.x), mix(a.y, b.y) + 6, z + 9);
     sun.target.position.set(x, 0, z);
     U.night.value = v;
+    U.sun.value.subVectors(sun.position, sun.target.position).normalize();
+    U.sunColor.value.copy(sun.color).multiplyScalar(sun.intensity / 3);
+    U.skyColor.value.copy(sky.color).lerp(scene.fog.color, 0.35);
     post.final.uGlow.value = 0.3 + 0.5 * v;
   }
 
@@ -180,7 +189,9 @@ async function boot() {
       for (let i = 1; i < roles.length; i++) {
         await ui.say(`What? ${roles[i - 1].title} is evolving!`);
         await evolve();
+        cheering = true;
         await ui.say(`${roles[i - 1].title} evolved into ${roles[i].title}! ${roles[i].time}.`);
+        cheering = false;
       }
       await ui.say(sentences(job.details), at);
       if (job.tags) await ui.say({ text: 'Moves used here:', tags: job.tags }, at);
@@ -228,9 +239,14 @@ async function boot() {
       if (item.chapter.kind !== 'home' && !had && hasBadge(item.chapter)) {
         sound.play('win');
         cheering = true;
+        refreshHud();
+        showPrize(badges.indexOf(item.chapter));
         confetti();
         await ui.say({ text: `Tiago earned the ${item.chapter.name} badge!` });
         cheering = false;
+        scene.remove(prize.mesh);
+        prize.mesh.children.forEach(m => m.geometry.dispose());
+        prize = null;
       }
     }
     ui.close();
@@ -240,7 +256,19 @@ async function boot() {
   }
 
   // `scene_` is what the camera is framing during dialogue
-  let scene_ = null, cheering = false, evolving = 0;
+  let scene_ = null, cheering = false, evolving = 0, prize = null, parade = null;
+  // The badge just earned, held up over Tiago's head
+  function showPrize(i) {
+    prize = { mesh: badge(COLORS[i % COLORS.length]), age: 0, next: 0.9, last: badges.every(hasBadge) };
+    scene.add(prize.mesh);
+    $('badges').children[i].classList.add('fresh');
+  }
+  // The whole Stackdex, circling Tiago above the grass
+  function showParade() {
+    parade = { age: 0, meshes: world.spots.map(s => creature(s.name).build()) };
+    parade.meshes.forEach(m => { m.scale.setScalar(0.001); scene.add(m); });
+    if (buddy) buddy.mesh.visible = false;
+  }
   const PARTY = ['#ff6f7d', '#ffd35a', '#5fd0b8', '#5b9bd5', '#b58cff', '#ffffff'];
   function confetti() {
     for (let i = 0; i < 3; i++) setTimeout(() => fx.burst({ at: tip.set(hero.position.x + (i - 1) * 0.9, 1.3, hero.position.z + 0.3), count: 34, colors: PARTY, speed: 2.1, up: 5, gravity: 5.5, drag: 1.4, life: [1.3, 2.3], size: [0.09, 0.16], shape: 'chip' }), i * 180);
@@ -249,8 +277,10 @@ async function boot() {
     ui.close();
     sound.play('win');
     evolving = 1;
+    document.body.classList.add('evolving');
     await wait(isCalm() ? 300 : 1700);
     evolving = 0;
+    document.body.classList.remove('evolving');
     hero.scale.setScalar(1);
     fx.burst({ at: tip.copy(hero.position).setY(0.9), count: 60, colors: ['#fff3b0', '#ffd35a', '#ffffff'], speed: 3.6, up: 2.4, gravity: 2, drag: 2, life: [0.6, 1.2], size: [0.14, 0.3], shape: 'star', glow: 1.8 });
   }
@@ -280,8 +310,17 @@ async function boot() {
     await curtain(false);
     if (result === 'caught' && store.caught.length === world.spots.length) {
       sound.play('win');
+      showParade();
+      cheering = true;
+      scene_ = { box: { min: { x: me.x }, max: { x: me.x } } };
+      confetti();
       await ui.say(`The Stackdex is complete! All ${world.spots.length} of Tiago's core technologies, caught.`);
       ui.close();
+      cheering = false;
+      scene_ = null;
+      for (const m of parade.meshes) { scene.remove(m); m.children.forEach(k => k.geometry.dispose()); }
+      parade = null;
+      if (buddy) buddy.mesh.visible = true;
     }
     canvas.focus();
   }
@@ -448,18 +487,21 @@ async function boot() {
   $('dialog').addEventListener('click', e => { if (!e.target.closest('button, a')) ui.advance(); });
 
   /* ---------- Loop ---------- */
-  function resize() {
+  let fitW = 0, fitH = 0;
+  // Checked every frame: Safari settles on its size late, and not always with a resize event
+  function fit() {
+    if (innerWidth === fitW && innerHeight === fitH) return;
+    fitW = innerWidth; fitH = innerHeight;
     post.resize();
-    camera.aspect = innerWidth / innerHeight;
+    camera.aspect = fitW / fitH;
     camera.updateProjectionMatrix();
-    battle.resize(camera.aspect);
+    battle.resize(fitW, fitH);
   }
-  window.addEventListener('resize', resize);
-  resize();
+  fit();
 
-  let lastStride = 0;
+  let lastStride = 0, odd = false;
   const view = new T.Vector3(), focus = new T.Vector3(), want = new T.Vector3(), tip = new T.Vector3();
-  let snap = true, last = performance.now(), time = 0;
+  let snap = true, last = performance.now(), time = 0, evening = false;
   const turn = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
 
   function movePlayer(dt) {
@@ -487,17 +529,22 @@ async function boot() {
   }
 
   function frame(now) {
+    fit();
     post.measure(now - last);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     time += dt;
     U.time.value = isCalm() ? 0 : time;
+    if (inBattle) sound.scene('battle');
     if (inBattle === true) {
       U.night.value = U.clouds.value = 0;
+      U.sun.value.set(-0.48, 0.73, 0.48);
+      U.sunColor.value.set('#fff0d2');
+      U.skyColor.value.set('#a8dcf4');
       post.final.uTint.value.set(1, 1, 1);
       post.final.uGlow.value = 0.3;
       battle.update(dt, canvas.height);
-      post.render(battle.scene, battle.camera, 0.35);
+      post.render(battle.scene, battle.camera, { blur: 1, focus: battle.focus() });
       $('prompt').hidden = true;
       requestAnimationFrame(frame);
       return;
@@ -512,6 +559,36 @@ async function boot() {
     if (cheering && !isCalm()) hero.userData.cheer(time);
     else { hero.position.y = 0; hero.userData.walk(me.phase, me.moving ? 1 : 0); }
     if (!isCalm()) hero.userData.idle(time);
+    if (parade) {
+      parade.age += dt;
+      const calm = isCalm(), n = parade.meshes.length;
+      parade.meshes.forEach((m, i) => {
+        // One pops in after another
+        const t = calm ? 1 : Math.min(1, Math.max(0, parade.age * 1.6 - i * 0.16)), pop = 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
+        const a = i / n * Math.PI * 2 + (calm ? 0 : time * 0.5);
+        m.position.set(hero.position.x + Math.sin(a) * (camera.aspect < 0.8 ? 1.55 : 2.05), 0.85 - Math.cos(a) * 0.5 + (calm ? 0 : Math.abs(Math.sin(time * 4 + i * 1.3)) * 0.22), hero.position.z + Math.cos(a) * 1.75);
+        m.rotation.y = Math.sin(a) * 0.5;
+        m.scale.setScalar(Math.max(0.001, (camera.aspect < 0.8 ? 0.48 : 0.58) * pop));
+        if (t > 0 && !m.userData.shown) {
+          m.userData.shown = true;
+          fx.burst({ at: tip.copy(m.position), count: 9, colors: ['#ffffff', '#fff3b0', '#9fe8ff'], speed: 1.4, up: 1, gravity: 1, drag: 2, life: [0.4, 0.8], size: [0.12, 0.24], shape: 'star', glow: 1.8 });
+        }
+      });
+    }
+    if (prize) {
+      prize.age += dt;
+      const t = isCalm() ? 1 : Math.min(1, prize.age / 0.7), pop = 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
+      prize.mesh.position.set(hero.position.x, 1.2 + 0.85 * pop + (isCalm() ? 0 : Math.sin(time * 2.4) * 0.04), hero.position.z + 0.1);
+      prize.mesh.scale.setScalar(Math.max(0.001, 1.25 * pop));
+      prize.mesh.rotation.y = isCalm() ? 0 : (1 - t) ** 2 * 12 + Math.sin(time * 1.7) * 0.5;
+      if (Math.random() < dt * 9) fx.burst({ at: tip.copy(prize.mesh.position), count: 1, colors: ['#ffffff', '#fff3b0'], speed: 0.3, up: 0.3, gravity: 0, spread: 0.9, life: [0.4, 0.8], size: [0.1, 0.2], shape: 'star', glow: 1.8 });
+      // Every badge collected: fireworks over the plaza
+      if (prize.last && !isCalm() && prize.age > prize.next) {
+        prize.next = prize.age + 0.32 + Math.random() * 0.3;
+        const hue = PARTY[Math.floor(Math.random() * PARTY.length)], side = Math.random() < 0.5 ? -1 : 1;
+        fx.burst({ at: tip.set(hero.position.x + side * (1.4 + Math.random() * (camera.aspect < 0.8 ? 1.2 : 5)), 2.2 + Math.random() * 2.4, hero.position.z + 0.4 + Math.random()), count: 42, colors: [hue, hue, '#ffffff'], speed: 4.4, round: true, gravity: 1.3, drag: 2.2, life: [0.9, 1.5], size: [0.16, 0.3], shape: 'star', glow: 2 });
+      }
+    }
     if (evolving) {
       const a = time * 14, y = (time * 1.6) % 2.2;
       fx.burst({ at: tip.set(hero.position.x + Math.cos(a) * 0.8, y, hero.position.z + Math.sin(a) * 0.8), count: 2, colors: ['#fff3b0', '#9fe8ff', '#ffffff'], speed: 0.2, up: 0.8, gravity: -1, life: [0.4, 0.9], size: [0.12, 0.26], shape: 'star', glow: 1.8 });
@@ -531,23 +608,25 @@ async function boot() {
       U.feet.value[1].set(bx, -br);
       if (dx || dz) buddy.mesh.rotation.y = turn(buddy.mesh.rotation.y, Math.atan2(dx, -dz), ease);
     }
-    world.tick(time, isCalm(), hero.position, ease);
+    world.tick(time, isCalm(), hero.position, ease, scene_);
 
     const narrow = camera.aspect < 0.8, wide = camera.aspect > 1.9;
     if (mode === 'title') {
-      // Slow drift over the map behind the title
+      // Slow drift over the map behind the title, turning back before the Contact
+      // sign ends up behind the text
       const t = isCalm() ? 0.36 : 0.5 - Math.cos(time * 0.035 + 0.9) * 0.5;
-      want.set(17.5, 0, -(12 + t * (world.H - 34)));
+      want.set(17.5, 0, -(12 + t * (world.H - 50)));
     } else want.set(Math.min(21, Math.max(14, x)), 0, -r - 0.8);
     if (narrow) want.x = mode === 'title' ? 17.5 : x;
     // Three framings: overview, close-up while talking, low glide on the title.
     // Each is [height, distance back, look-at height].
-    const zoom = narrow ? 1.3 : wide ? 1.08 : 1.18;
-    const talking = scene_ && (ui.talking || evolving) && mode === 'play';
-    const shot = mode === 'title' ? [5.2, 11.5, 1.7] : talking ? [6.1 * zoom, 8.4 * zoom, 0.1] : [12.4 * zoom, 13.6 * zoom, 0.6];
+    const tight = parade && fitH < 400; // the whole circle has to fit above the panel
+    const zoom = tight ? 1.4 : narrow ? 1.3 : wide ? 1.08 : 1.18;
+    const talking = scene_ && (ui.talking || evolving) && !prize?.last && mode === 'play';
+    const shot = mode === 'title' ? [4.3, 12.5, 3.1] : talking ? [6.1 * zoom, 8.4 * zoom, 0.1] : [12.4 * zoom, 13.6 * zoom, 0.6];
     if (talking) {
       const { min, max } = scene_.box;
-      want.set(x * 0.65 + (min.x + max.x) * 0.175, 0, -r + 0.5);
+      want.set(x * 0.65 + (min.x + max.x) * 0.175, 0, -r + (tight ? 1.5 : 0.5));
       if (narrow) want.x = x;
     }
     if (snap) { focus.copy(want); view.set(...shot); snap = false; } else {
@@ -558,10 +637,22 @@ async function boot() {
     camera.lookAt(focus.x, view.z, focus.z);
     U.clouds.value = 1;
     setDaylight(Math.min(1, Math.max(0, (-focus.z - 8) / (world.H - 32))), focus);
+    if (mode === 'title') evening = false;
+    else if (Math.abs(U.night.value - 0.78) > 0.03) evening = U.night.value > 0.78;
+    if (!inBattle) sound.scene(evening ? 'dusk' : 'day');
     motes.update(focus, U.night.value, isCalm());
     life.update(dt, time, focus, U.night.value, isCalm());
     fx.update(dt, canvas.height);
-    post.render(scene, camera, 0.8);
+    world.light(focus, U.night.value);
+    const river = post.rich && world.water.some(w => Math.abs(w.position.z - focus.z) < 26);
+    U.mirrored.value = river ? 1 : 0;
+    renderer.shadowMap.autoUpdate = false;
+    if (river) { world.detail(camera.position.z, true); mirror.render(scene, camera, post.size); }
+    world.detail(camera.position.z, false);
+    renderer.shadowMap.autoUpdate = (odd = !odd); // every other frame is plenty
+    tip.set(hero.position.x, 0.7, hero.position.z);
+    post.render(scene, camera, { focus: mode === 'title' ? 19 : tip.distanceTo(camera.position) });
+    renderer.shadowMap.autoUpdate = true;
 
     const near = !busy() && !me.moving && !me.path.length ? facing() : null;
     $('prompt').hidden = !near;

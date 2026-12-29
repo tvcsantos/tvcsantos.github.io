@@ -1,7 +1,7 @@
 // Small modelling kit: collects coloured primitives and merges them into one
 // mesh per material, so each model costs only a few draw calls.
 import * as T from '../../lib/three.min.js';
-import { solidMat, glassMat, ledMat, canvasTexture } from './materials.js';
+import { solidMat, hairMat, wallMat, glossMat, glassMat, ledMat, canvasTexture } from './materials.js';
 
 const place = new T.Object3D(), tint = new T.Color(), tint2 = new T.Color();
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -57,14 +57,14 @@ function merge(parts, material, ao) {
   out.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
   out.setAttribute('color', new T.Float32BufferAttribute(col, 3));
   const mesh = new T.Mesh(out, material);
-  mesh.castShadow = material === solidMat;
-  mesh.receiveShadow = material === solidMat;
+  mesh.castShadow = mesh.receiveShadow = ![glassMat, ledMat].includes(material);
   return mesh;
 }
 
 export class Build {
   // ao: darken towards the ground, for anything standing on it
-  constructor({ ao = true } = {}) { this.ao = ao; this.layers = { solid: [], glass: [], led: [] }; this.layer = 'solid'; }
+  // still: never moves, so it can carry weathering fixed in world space
+  constructor({ ao = true, still = false } = {}) { this.ao = ao; this.still = still; this.layers = { solid: [], hair: [], gloss: [], glass: [], led: [] }; this.layer = 'solid'; }
 
   // opt: rotation x/y/z, scale sx/sy/sz, `to` (colour at the top), `puff`,
   // and for boxes `r` (corner radius) and `seg` (corner smoothness)
@@ -94,13 +94,39 @@ export class Build {
   ring(r, tube, color, x = 0, y = 0, z = 0, opt, arc) {
     return this.add(new T.TorusGeometry(r, tube, 8, 28, arc), color, x, y, z, opt);
   }
-  // Runs `fn` with every primitive going to window glass, or to always-lit parts.
+  // A smooth body along `path(t)` -> [x, y, z] with radius `wide(t)`, for t from `a` to `b`
+  tube(path, wide, color, a = 0, b = 1, steps = 6, seg = 12) {
+    const pos = [], nor = [], index = [], at = t => new T.Vector3(...path(t));
+    let side;
+    for (let i = 0; i <= steps; i++) {
+      const t = a + (b - a) * i / steps, c = at(t), along = at(t + 0.004).sub(at(t - 0.004)).normalize();
+      // Carried along the path, so the surface never twists
+      side ||= new T.Vector3().crossVectors(along, Math.abs(along.y) > 0.9 ? new T.Vector3(1, 0, 0) : new T.Vector3(0, 1, 0));
+      side.addScaledVector(along, -side.dot(along)).normalize();
+      const top = new T.Vector3().crossVectors(side, along);
+      for (let j = 0; j <= seg; j++) {
+        const q = j / seg * Math.PI * 2, n = side.clone().multiplyScalar(Math.cos(q)).addScaledVector(top, Math.sin(q));
+        nor.push(n.x, n.y, n.z);
+        n.multiplyScalar(wide(t)).add(c);
+        pos.push(n.x, n.y, n.z);
+        if (i < steps && j < seg) { const k = i * (seg + 1) + j; index.push(k, k + seg + 1, k + 1, k + 1, k + seg + 1, k + seg + 2); }
+      }
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+    geo.setIndex(index);
+    return this.add(geo, color, 0, 0, 0);
+  }
+  // Runs `fn` with every primitive going to glossy paint, window glass, or always-lit parts.
+  hair(fn) { this.layer = 'hair'; fn(this); this.layer = 'solid'; return this; }
+  gloss(fn) { this.layer = 'gloss'; fn(this); this.layer = 'solid'; return this; }
   glass(fn) { this.layer = 'glass'; fn(this); this.layer = 'solid'; return this; }
   led(fn) { this.layer = 'led'; fn(this); this.layer = 'solid'; return this; }
 
   group() {
-    const g = new T.Group(), mats = { solid: solidMat, glass: glassMat, led: ledMat };
-    for (const k of Object.keys(mats)) if (this.layers[k].length) g.add(merge(this.layers[k], mats[k], this.ao && k === 'solid'));
+    const g = new T.Group(), mats = { solid: this.still ? wallMat : solidMat, hair: hairMat, gloss: glossMat, glass: glassMat, led: ledMat };
+    for (const k of Object.keys(mats)) if (this.layers[k].length) g.add(merge(this.layers[k], mats[k], this.ao && k !== 'glass' && k !== 'led'));
     return g;
   }
   geometry() { return merge(this.layers.solid, solidMat, this.ao).geometry; }

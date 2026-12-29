@@ -34,16 +34,25 @@ export function person(p) {
   }
   b.ball(0.032, p.skin, 0, 0.99, 0.275);
   // Hair: a cap with a swept fringe
+  b.layer = 'hair';
   b.ball(0.325, p.hair, 0, 1.13, -0.045, { sx: 1.0, sy: 0.78, sz: 0.95 });
   b.box(0.58, 0.36, 0.24, p.hair, 0, 0.93, -0.19, { r: 0.11, seg: 3 });
-  for (const s of [-1, 1]) b.box(0.07, 0.2, 0.2, p.hair, s * 0.285, 1.02, 0.03, { r: 0.034, seg: 2 });
+  for (const s of [-1, 1]) {
+    b.ball(0.15, p.hair, s * 0.262, 1.17, 0.02, { sx: 0.38, sy: 0.72, sz: 1.05, x: 0.25 });
+    // Sideburn, thinning to a point in front of the ear
+    b.tube(t => [s * (0.268 + 0.022 * Math.sin(t * 3)), 1.17 - 0.17 * t, 0.075 + 0.012 * t], t => 0.05 * (1 - t) ** 0.6 + 0.004, p.hair);
+  }
   [[-0.2, 1.235, 0.15, 0.3], [-0.08, 1.275, 0.18, 0.15], [0.05, 1.285, 0.18, -0.1], [0.18, 1.25, 0.14, -0.4]].forEach(([x, y, z, r]) =>
     b.ball(0.125, p.hair, x, y, z, { sx: 1.05, sy: 0.62, sz: 0.85, z: r, x: 0.35 }));
   if (p.long) {
     b.box(0.6, 0.46, 0.2, p.hair, 0, 0.6, -0.2, { r: 0.095, seg: 3 });
-    for (const s of [-1, 1]) b.box(0.1, 0.4, 0.18, p.hair, s * 0.28, 0.72, -0.05, { r: 0.048, seg: 2 });
+    for (const s of [-1, 1]) for (const [z, end, r] of [[-0.085, 0.64, 0.068], [-0.165, 0.58, 0.075]])
+      b.tube(t => [s * (0.25 + 0.055 * Math.sin(Math.min(1, t * 1.5) * 1.6)), 1.16 + (end - 1.16) * t, z + 0.02 * Math.sin(t * 5)], t => r * Math.min(1, 0.6 + t) * Math.min(1, (1.02 - t) * 5) ** 0.5, p.hair, 0, 1, 12);
+    b.layer = 'solid';
     b.ball(0.022, '#d9665f', 0, 0.9, 0.262, { sx: 2, sy: 0.7, sz: 0.5 });
-  } else if (!p.beard) b.box(0.09, 0.018, 0.02, '#9c5648', 0, 0.892, 0.258, { r: 0 });
+  }
+  b.layer = 'solid';
+  if (!p.long && !p.beard) b.box(0.09, 0.018, 0.02, '#9c5648', 0, 0.892, 0.258, { r: 0 });
   if (p.beard) {
     for (const s of [-1, 1]) b.ball(0.042, p.hair, s * 0.042, 0.94, 0.262, { sx: 1.35, sy: 0.42, sz: 0.4, z: -s * 0.25 });
     b.box(0.08, 0.018, 0.02, '#a85f50', 0, 0.9, 0.26, { r: 0 });
@@ -197,7 +206,8 @@ const BUILDINGS = {
     windows(b, 2, 2, { x0: -2.38, dx: 4.76, y0: 0.92, dy: 1.12, z: 1.02, w: 0.62, h: 0.74 });
     b.cyl(0.92, 0.98, 0.5, '#f0e4ca', 0, 4.3, -0.35, 28); b.cyl(1.02, 1.02, 0.09, '#fff6e2', 0, 4.78, -0.35, 28);
     for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; b.box(0.13, 0.4, 0.1, '#fff6e2', Math.sin(a) * 0.95, 4.36, -0.35 + Math.cos(a) * 0.95, { y: a, r: 0.02 }); }
-    b.ball(0.92, '#4c8a99', 0, 4.82, -0.35, { sy: 0.78, to: '#7fbcc6' });
+    b.gloss(g => g.ball(0.92, '#4c8a99', 0, 4.82, -0.35, { sy: 0.78, to: '#7fbcc6' }));
+    for (let i = 0; i < 12; i++) b.ring(0.93, 0.018, '#8ec4cc', 0, 4.82, -0.35, { sy: 0.78, y: i * Math.PI / 6 }, Math.PI);
     b.cyl(0.13, 0.16, 0.24, '#fff6e2', 0, 5.5, -0.35); b.cone(0.09, 0.5, '#ffd66b', 0, 5.72, -0.35);
     door(b, 1.02, '#7a4a32', 1.3, 0.36);
     bush(b, -3.1, 2.15, 0.34); bush(b, 3.1, 2.15, 0.34);
@@ -247,7 +257,6 @@ const BUILDINGS = {
     for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) b.glass(g => g.box(0.6, 0.66, 0.05, (i * 7 + j * 5) % 4 ? '#ffd58c' : '#bfe4ff', -0.95 - 1.65 + i * 0.66, 2.56 + j * 0.76, 0.86, { r: 0 }));
     for (let j = 0; j < 5; j++) b.box(4.3, 0.07, 0.3, '#ffffff', -0.95, 2.42 + j * 0.76, 0.92, { r: 0.02 });
     windows(b, 2, 2, { x0: 1.8, dx: 0.8, y0: 2.55, dy: 0.76, z: 0.7, w: 0.58, h: 0.52, frame: '#2c3a47', color: '#cfeaff', bars: false, sill: false });
-    b.glass(g => { for (const s of [-1, 1]) g.box(2.1, 1.35, 0.06, '#ffe2ac', s * 2.05, 0.4, 1.1, { r: 0 }); });
     for (const s of [-1, 1]) for (const d of [-1.05, -0.35, 0.35, 1.05]) b.box(0.07, 1.42, 0.12, '#2c3a47', s * 2.05 + d, 0.36, 1.12, { r: 0.01 });
     b.box(6.8, 0.14, 1.2, '#ffffff', 0, 2.02, 1.4, { r: 0.05 });
     b.box(6.8, 0.05, 1.18, '#4b9bbd', 0, 1.99, 1.4, { r: 0 });
@@ -270,7 +279,8 @@ const BUILDINGS = {
     b.box(4.4, 1.25, 2.5, '#fdf6e8', 0, 3.66, -0.35);
     b.box(4.8, 0.14, 2.9, '#fffaf0', 0, 4.88, -0.35);
     b.cyl(1.05, 1.12, 0.45, '#fdf6e8', 0, 5, -0.35, 28); b.cyl(1.18, 1.18, 0.09, '#fffaf0', 0, 5.42, -0.35, 28);
-    b.ball(1.05, '#4f7f94', 0, 5.46, -0.35, { sy: 0.85, to: '#86b7c6' });
+    b.gloss(g => g.ball(1.05, '#4f7f94', 0, 5.46, -0.35, { sy: 0.85, to: '#86b7c6' }));
+    for (let i = 0; i < 12; i++) b.ring(1.06, 0.02, '#94c0cd', 0, 5.46, -0.35, { sy: 0.85, y: i * Math.PI / 6 }, Math.PI);
     b.cyl(0.12, 0.15, 0.25, '#fffaf0', 0, 6.3, -0.35); b.ball(0.17, '#ffd66b', 0, 6.65, -0.35);
     for (const x of [-3.7, -2.35, 2.35, 3.7]) {
       b.cyl(0.18, 0.21, 2.35, '#ffffff', x, 0.64, 1.36, 18);
@@ -286,22 +296,53 @@ const BUILDINGS = {
   },
 };
 
-// [y, z, width]; styles without an entry carry no name board
-const SIGN_AT = { campus: [2.68, 1.72, 3.2], contact: [1.98, 1.5, 3], tower: [2.42, 2.02, 4.6], hall: [2.72, 1.7, 3.4] };
+// [y, z, width, scale]; styles without an entry carry no name board
+const SIGN_AT = { campus: [2.68, 1.72, 3.2], contact: [1.84, 1.5, 3, 0.82], tower: [2.42, 2.02, 4.6], hall: [2.72, 1.7, 3.4] };
 
 export function building(style, name) {
-  const b = new Build();
+  const b = new Build({ still: true });
   BUILDINGS[style](b);
   if (SIGN_AT[style]) {
-    const [y, z, w] = SIGN_AT[style];
-    b.box(w + 0.12, 0.84, 0.1, '#e6c36a', 0, y - 0.42, z - 0.065, { r: 0.03 });
+    const [y, z, w, k = 1] = SIGN_AT[style];
+    b.box(w * k + 0.12, 0.72 * k + 0.12, 0.1, '#e6c36a', 0, y - 0.36 * k - 0.06, z - 0.065, { r: 0.03 });
   }
   const g = b.group();
   if (SIGN_AT[style]) {
-    const [y, z, w] = SIGN_AT[style];
+    const [y, z, w, k = 1] = SIGN_AT[style];
     const sign = label(name, w, { bg: style === 'tower' ? '#1a232b' : '#2f5566' });
     sign.position.set(0, y, z);
+    sign.scale.setScalar(k);
     g.add(sign);
+  }
+  if (style === 'tower') { // lit showroom behind the ground-floor glass
+    for (const s of [-1, 1]) {
+      const tex = canvasTexture(420, 270, (c, w, h) => {
+        const light = c.createLinearGradient(0, 0, 0, h);
+        light.addColorStop(0, '#fff0cf'); light.addColorStop(0.7, '#f0d2a0'); light.addColorStop(0.71, '#b99a78'); light.addColorStop(1, '#8f7560');
+        c.fillStyle = light; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#fffdf4'; for (let i = 0; i < 4; i++) c.fillRect(30 + i * 100, 14, 56, 7);
+        c.fillStyle = 'rgba(70,55,50,0.35)'; c.beginPath(); c.ellipse(w / 2, 232, 160, 14, 0, 0, 7); c.fill();
+        if (s < 0) { // saloon car on display
+          c.fillStyle = '#3d4d5e';
+          c.beginPath(); c.moveTo(60, 212); c.quadraticCurveTo(56, 172, 112, 164); c.quadraticCurveTo(158, 122, 216, 122); c.quadraticCurveTo(278, 122, 308, 164); c.quadraticCurveTo(364, 170, 362, 212); c.closePath(); c.fill();
+          c.fillStyle = '#cfe3ec'; c.beginPath(); c.moveTo(134, 164); c.quadraticCurveTo(168, 134, 208, 133); c.lineTo(208, 164); c.closePath(); c.fill();
+          c.beginPath(); c.moveTo(218, 133); c.quadraticCurveTo(262, 134, 286, 164); c.lineTo(218, 164); c.closePath(); c.fill();
+          for (const x of [120, 304]) { c.fillStyle = '#23272c'; c.beginPath(); c.arc(x, 212, 25, 0, 7); c.fill(); c.fillStyle = '#d5dbe0'; c.beginPath(); c.arc(x, 212, 14, 0, 7); c.fill(); }
+        } else { // desks, screens and a plant
+          for (const x of [40, 180]) {
+            c.fillStyle = '#7a5b46'; c.fillRect(x, 176, 116, 10); c.fillRect(x + 8, 186, 7, 46); c.fillRect(x + 101, 186, 7, 46);
+            c.fillStyle = '#2b3742'; c.fillRect(x + 30, 126, 58, 38); c.fillRect(x + 55, 164, 8, 12);
+            c.fillStyle = '#7fd0e6'; c.fillRect(x + 34, 130, 50, 30);
+          }
+          c.fillStyle = '#e8e0d2'; c.fillRect(340, 192, 34, 40);
+          c.fillStyle = '#4d8f56'; for (let i = 0; i < 7; i++) { c.save(); c.translate(357, 194); c.rotate((i - 3) * 0.42); c.beginPath(); c.ellipse(0, -36, 9, 38, 0, 0, 7); c.fill(); c.restore(); }
+        }
+        c.fillStyle = 'rgba(255,255,255,0.16)'; c.beginPath(); c.moveTo(90, 0); c.lineTo(170, 0); c.lineTo(60, h); c.lineTo(-20, h); c.fill();
+      });
+      const pane = new T.Mesh(new T.PlaneGeometry(2.1, 1.35), new T.MeshBasicMaterial({ map: tex }));
+      pane.position.set(s * 2.05, 1.075, 1.125);
+      g.add(pane);
+    }
   }
   if (style === 'contact') { // azulejo-tiled ground floor
     const tex = canvasTexture(128, 128, c => {
@@ -364,17 +405,20 @@ const clump = (b, rand, cx, cy, cz, R, flat, n, dark, light, { leaves = 34, leaf
   }
   b.add(leafCards(points, leaf, rand), dark, 0, 0, 0, { to: light, puff, vary: 0.3 });
 };
-export function treeGeometry(kind) {
+// `far`: a lighter version for the distance and for reflections
+export function treeGeometry(kind, far = false) {
+  const thin = far ? 0.2 : 1, big = far ? 1.9 : 1;
   const b = new Build({ ao: false }), rand = rng(kind.length * 7);
   if (kind === 'stonepine') { // umbrella pine, native to the south bank of the Tagus
-    b.cyl(0.09, 0.17, 1.5, '#9a6a4a', 0, 0, 0, 8, { to: '#b98560' });
-    for (const s of [-1, 1]) b.cyl(0.04, 0.07, 0.7, '#a87552', s * 0.2, 1.25, 0, 6, { z: -s * 0.7 });
-    clump(b, rand, 0, 1.95, 0, 1.05, 0.5, 10, '#2a6b42', '#7fbe60', { leaves: 62, leaf: 0.17 });
+    b.cyl(0.09, 0.17, 1.5, '#7d6350', 0, 0, 0, 9, { to: '#a88a6c' });
+    for (const s of [-1, 1]) b.cyl(0.04, 0.07, 0.7, '#8f745c', s * 0.2, 1.25, 0, 6, { z: -s * 0.7 });
+    clump(b, rand, 0, 1.95, 0, 1.05, 0.5, 10, '#2a6b42', '#7fbe60', { leaves: 62 * thin, leaf: 0.17 * big });
   } else if (kind === 'oak') {
-    b.cyl(0.12, 0.2, 0.9, '#7f5a40', 0, 0, 0, 8);
-    clump(b, rand, 0, 1.45, 0, 0.95, 0.95, 12, '#2f7a3d', '#9ad464', { leaves: 66, leaf: 0.175 });
+    b.cyl(0.12, 0.2, 0.9, '#6d5747', 0, 0, 0, 9);
+    for (let i = 0; i < 4; i++) b.cone(0.09, 0.34, '#665142', Math.cos(i * 1.6) * 0.15, -0.06, Math.sin(i * 1.6) * 0.15, 5, { x: Math.sin(i * 1.6) * 0.5, z: -Math.cos(i * 1.6) * -0.5 });
+    clump(b, rand, 0, 1.45, 0, 0.95, 0.95, 12, '#2f7a3d', '#9ad464', { leaves: 66 * thin, leaf: 0.175 * big });
   } else {
-    b.cyl(0.1, 0.16, 0.5, '#7a5237', 0, 0, 0, 7);
+    b.cyl(0.1, 0.16, 0.5, '#6b5445', 0, 0, 0, 8);
     [[0.86, 0.95, 0.3], [0.68, 0.85, 0.82], [0.48, 0.8, 1.32]].forEach(([r, h, y], t) => {
       const g = new T.ConeGeometry(r, h, 14, 3), p = g.attributes.position;
       for (let i = 0; i < p.count; i++) { // drooping, scalloped skirts
@@ -385,19 +429,19 @@ export function treeGeometry(kind) {
       g.computeVertexNormals();
       const to = ['#3f9a5a', '#4faa60', '#7cc973'][t], sprigs = [];
       b.add(g, '#1f6a47', 0, y + h / 2, 0, { to, y: t });
-      const needles = Math.round((300 - t * 65) * LUSH);
+      const needles = Math.round((300 - t * 65) * LUSH * thin);
       for (let k = 0; k < needles; k++) { // needles, thickest along the hem
         const f = Math.sqrt((k + 0.5) / needles), an = k * 2.4;
         sprigs.push([Math.cos(an) * r * f, y + h * (1 - f), Math.sin(an) * r * f, Math.cos(an), 0.75, Math.sin(an)]);
       }
-      b.add(leafCards(sprigs, 0.23, rand, 0.7), '#22704a', 0, 0, 0, { to, vary: 0.35 });
+      b.add(leafCards(sprigs, 0.23 * big, rand, 0.7), '#22704a', 0, 0, 0, { to, vary: 0.35 });
     });
   }
   return b.geometry();
 }
 
 // Tapered, curved blades with upward normals so meadows light evenly.
-export function bladesGeometry({ count, spread, min, max, width, root, tip, seed }) {
+export function bladesGeometry({ count, spread, min, max, width, root, tip, seed, simple = false }) {
   const rand = rng(seed), pos = [], nor = [], col = [], c0 = new T.Color(root), c1 = new T.Color(tip);
   const push = (x, y, z, t) => {
     pos.push(x, y, z); nor.push(0, 1, 0);
@@ -407,6 +451,7 @@ export function bladesGeometry({ count, spread, min, max, width, root, tip, seed
     const x = (rand() - 0.5) * spread, z = (rand() - 0.5) * spread, h = min + rand() * (max - min), a = rand() * 6.28;
     const lean = (0.12 + rand() * 0.3) * h, dx = Math.cos(a) * lean, dz = Math.sin(a) * lean;
     const wx = Math.cos(a + 1.57 + rand()) * width, wz = Math.sin(a + 1.57 + rand()) * width * 0.6;
+    if (simple) { push(x - wx, 0, z - wz, 0); push(x + wx, 0, z + wz, 0); push(x + dx, h, z + dz, 1); continue; }
     const m = [x + dx * 0.3, h * 0.55, z + dz * 0.3];
     push(x - wx, 0, z - wz, 0); push(x + wx, 0, z + wz, 0); push(m[0] + wx * 0.75, m[1], m[2] + wz * 0.75, 0.5);
     push(x - wx, 0, z - wz, 0); push(m[0] + wx * 0.75, m[1], m[2] + wz * 0.75, 0.5); push(m[0] - wx * 0.75, m[1], m[2] - wz * 0.75, 0.5);
@@ -421,13 +466,64 @@ export function bladesGeometry({ count, spread, min, max, width, root, tip, seed
 export const tallGrassGeometry = () => bladesGeometry({ count: 30, spread: 1.12, min: 0.42, max: 0.74, width: 0.05, root: '#1c6534', tip: '#8fd35c', seed: 4 });
 export const tuftGeometry = () => bladesGeometry({ count: 7, spread: 0.3, min: 0.1, max: 0.24, width: 0.022, root: '#4f9d42', tip: '#a5dc6c', seed: 8 });
 
+export const carpetGeometry = () => bladesGeometry({ count: Math.round(30 * LUSH), spread: 0.86, min: 0.09, max: 0.23, width: 0.022 / LUSH ** 0.5, root: '#000000', tip: '#ffffff', seed: 15, simple: true });
+export function reedGeometry() { // bank reeds with a few bulrush heads
+  const b = new Build({ ao: false });
+  b.add(bladesGeometry({ count: 16, spread: 0.55, min: 0.5, max: 1.05, width: 0.03, root: '#ffffff', tip: '#ffffff', seed: 6 }), '#3f7a3f', 0, 0, 0, { to: '#a9cc6a' });
+  for (const [x, z, h] of [[0.1, 0.05, 0.95], [-0.14, 0.1, 0.8], [0.02, -0.14, 1.08]]) {
+    b.cyl(0.011, 0.014, h, '#7d9a52', x, 0, z, 5);
+    b.cyl(0.036, 0.036, 0.19, '#5b4335', x, h - 0.16, z, 8);
+  }
+  return b.geometry();
+}
+export function lilyGeometry() {
+  const b = new Build({ ao: false });
+  for (const [x, z, r, a] of [[0, 0, 0.26, 0.4], [0.42, 0.16, 0.19, 2.2], [0.2, -0.36, 0.16, 4]]) b.add(new T.CylinderGeometry(r, r * 0.94, 0.025, 18, 1, false, a, 5.8), '#4a9a55', x, 0, z, { to: '#6fbd62' });
+  for (const [n, r, y] of [[8, 0.085, 0.035], [6, 0.05, 0.065]]) for (let i = 0; i < n; i++) {
+    const a = i / n * 6.283;
+    b.add(new T.SphereGeometry(0.05, 6, 5), '#ffd0e2', 0.03 + Math.cos(a) * r, y, Math.sin(a) * r, { sy: 0.7, sx: 1, sz: 1, to: '#fff4f8' });
+  }
+  b.add(new T.SphereGeometry(0.03, 6, 5), '#ffd35a', 0.03, 0.09, 0);
+  return b.geometry();
+}
+export function mushroomGeometry() {
+  const b = new Build({ ao: false });
+  for (const [x, z, k] of [[0, 0, 1], [0.17, 0.08, 0.65], [-0.1, 0.15, 0.5]]) {
+    b.cyl(0.035 * k, 0.05 * k, 0.15 * k, '#f3e8d6', x, 0, z, 8);
+    b.add(new T.SphereGeometry(0.12 * k, 14, 7, 0, 6.284, 0, 1.6), '#b93a32', x, 0.13 * k, z, { sy: 0.85, to: '#e8604e' });
+    for (let i = 0; i < 6; i++) { const a = i * 2.4, q = 0.35 + (i % 3) * 0.3; b.add(new T.SphereGeometry(0.02 * k, 5, 4), '#fff6ea', x + Math.cos(a) * Math.sin(q) * 0.12 * k, 0.13 * k + Math.cos(q) * 0.102 * k, z + Math.sin(a) * Math.sin(q) * 0.12 * k); }
+  }
+  return b.geometry();
+}
+export function stumpGeometry() {
+  const b = new Build({ ao: false });
+  b.cyl(0.25, 0.32, 0.3, '#6b5545', 0, 0, 0, 14, { to: '#7d6552' });
+  for (const [r, c] of [[0.235, '#d9b98a'], [0.17, '#c49f70'], [0.155, '#d9b98a'], [0.08, '#c49f70'], [0.065, '#d9b98a']]) b.cyl(r, r, 0.01, c, 0, 0.3 + (0.25 - r) * 0.03, 0, 14);
+  for (let i = 0; i < 4; i++) b.cone(0.11, 0.3, '#665142', Math.cos(i * 1.7) * 0.27, -0.05, Math.sin(i * 1.7) * 0.27, 6, { x: Math.sin(i * 1.7) * 0.8, z: Math.cos(i * 1.7) * 0.8 });
+  return b.geometry();
+}
+export function pebbleGeometry() {
+  const b = new Build({ ao: false });
+  for (const [x, z, r] of [[0, 0, 0.1], [0.17, 0.06, 0.065], [-0.08, 0.15, 0.05]]) b.add(new T.SphereGeometry(r, 8, 6), '#9d9486', x, r * 0.3, z, { sy: 0.65, sx: 1.2, to: '#ddd3c2' });
+  return b.geometry();
+}
+
 export function flowerGeometry(petal) {
   const b = new Build({ ao: false }), rand = rng(petal.length + petal.charCodeAt(1));
   for (let k = 0; k < 3; k++) {
     const x = (rand() - 0.5) * 0.5, z = (rand() - 0.5) * 0.5, h = 0.14 + rand() * 0.1;
     b.add(new T.CylinderGeometry(0.01, 0.01, h, 4), '#4d9a3e', x, h / 2, z);
-    for (let i = 0; i < 5; i++) b.add(new T.SphereGeometry(0.04, 6, 4), petal, x + Math.cos(i * 1.257) * 0.045, h, z + Math.sin(i * 1.257) * 0.045, { sy: 0.45 });
-    b.add(new T.SphereGeometry(0.028, 6, 4), '#ffc93d', x, h + 0.012, z);
+    const tri = [], tilt = rand() * 0.02;
+    for (let i = 0; i < 5; i++) { // cupped petals, six triangles each
+      const a = i * 1.257, at = (r, da, y) => [x + Math.cos(a + da) * r, h + y + Math.cos(a) * tilt, z + Math.sin(a + da) * r];
+      const rim = [[0.03, -0.75, 0], [0.066, -0.55, 0.008], [0.088, -0.2, 0.016], [0.088, 0.2, 0.016], [0.066, 0.55, 0.008], [0.03, 0.75, 0]];
+      for (let k = 0; k < 5; k++) tri.push(...at(0, 0, 0.004), ...at(...rim[k + 1]), ...at(...rim[k]));
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(tri, 3));
+    g.setAttribute('normal', new T.Float32BufferAttribute(tri.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+    b.add(g, petal, 0, 0, 0);
+    b.add(new T.SphereGeometry(0.028, 6, 3), '#ffc93d', x, h + 0.012, z, { sy: 0.7 });
   }
   return b.geometry();
 }
@@ -447,8 +543,76 @@ export function bushGeometry() {
 }
 
 /* ---------- Props ---------- */
+// Low picket fence, `len` tiles long, along x
+export function fence(len) {
+  const b = new Build({ still: true });
+  for (const y of [0.16, 0.36]) b.box(len, 0.06, 0.05, '#efe6d4', 0, y, 0, { r: 0.015 });
+  const n = Math.round(len * 3.6);
+  for (let i = 0; i <= n; i++) {
+    const x = -len / 2 + i * len / n;
+    b.box(0.12, 0.46, 0.045, '#fffaf0', x, 0.02, 0.035, { r: 0.015 });
+    b.box(0.085, 0.085, 0.045, '#fffaf0', x, 0.437, 0.035, { r: 0.01, z: Math.PI / 4 });
+  }
+  return b.group();
+}
+export function bench() {
+  const b = new Build({ still: true });
+  for (const s of [-1, 1]) {
+    b.box(0.06, 0.26, 0.4, '#2f4650', s * 0.58, 0, 0, { r: 0.02 });
+    b.box(0.06, 0.42, 0.05, '#2f4650', s * 0.58, 0.24, -0.2, { r: 0.02, x: -0.18 });
+  }
+  for (let i = 0; i < 3; i++) b.box(1.4, 0.05, 0.11, '#a8825f', 0, 0.26, -0.12 + i * 0.13, { r: 0.018 });
+  for (let i = 0; i < 2; i++) b.box(1.4, 0.11, 0.045, '#b18a66', 0, 0.4 + i * 0.14, -0.2 - i * 0.025, { r: 0.018, x: -0.18 });
+  return b.group();
+}
+export function cafe(color) { // table for two under a parasol
+  const b = new Build({ still: true });
+  b.cyl(0.2, 0.22, 0.05, '#39474f', 0, 0, 0, 18); b.cyl(0.03, 0.03, 1.75, '#e9dfcb', 0, 0, 0, 10);
+  b.gloss(g => g.cyl(0.4, 0.4, 0.05, '#f6f1e6', 0, 0.56, 0, 28));
+  for (let i = 0; i < 8; i++) b.add(new T.ConeGeometry(0.92, 0.4, 5, 1, false, i * Math.PI / 4, Math.PI / 4), i % 2 ? '#fffaf0' : color, 0, 1.72, 0);
+  b.ball(0.05, '#e6c36a', 0, 1.95, 0);
+  for (const s of [-1, 1]) {
+    b.cyl(0.17, 0.17, 0.05, color, s * 0.66, 0.34, 0.1, 18);
+    for (let i = 0; i < 4; i++) b.cyl(0.015, 0.02, 0.34, '#39474f', s * 0.66 + Math.cos(i * 1.57 + 0.78) * 0.12, 0, 0.1 + Math.sin(i * 1.57 + 0.78) * 0.12, 6);
+    b.cyl(0.05, 0.035, 0.08, '#fffaf0', s * 0.17, 0.61, 0.08, 12); b.cyl(0.042, 0.042, 0.01, '#5b3a28', s * 0.17, 0.685, 0.08, 12);
+  }
+  return b.group();
+}
+export function charger() {
+  const b = new Build({ still: true });
+  b.box(0.5, 0.08, 0.4, '#b9b4a8', 0, 0, 0);
+  b.gloss(g => g.box(0.34, 1.05, 0.24, '#f4f7f8', 0, 0.08, 0, { r: 0.07, seg: 2 }));
+  b.box(0.24, 0.2, 0.02, '#1f2b33', 0, 0.78, 0.12, { r: 0.008 });
+  b.led(g => { g.box(0.18, 0.04, 0.02, '#5ee0a0', 0, 0.86, 0.13, { r: 0 }); g.box(0.28, 0.03, 0.02, '#5ee0a0', 0, 0.62, 0.12, { r: 0 }); });
+  b.ring(0.17, 0.025, '#2a333a', -0.02, 0.4, 0.14, {});
+  return b.group();
+}
+// Pennants strung between two points `len` apart along x
+export function bunting(len, height) {
+  const b = new Build({ ao: false }), n = Math.round(len * 3.4), y = t => height - 0.42 * (1 - (2 * t - 1) ** 2);
+  for (let i = 0; i < n; i++) {
+    const t0 = i / n, t1 = (i + 1) / n, x0 = (t0 - 0.5) * len, x1 = (t1 - 0.5) * len, dy = y(t1) - y(t0);
+    b.box(Math.hypot(x1 - x0, dy) + 0.01, 0.02, 0.02, '#fffaf0', (x0 + x1) / 2, (y(t0) + y(t1)) / 2, 0, { r: 0, z: Math.atan2(dy, x1 - x0) });
+    const g = new T.BufferGeometry(), w = 0.1, top = (y(t0) + y(t1)) / 2, x = (x0 + x1) / 2, tri = [x - w, top, 0.01, x, top - 0.24, 0.03, x + w, top, 0.01], back = [...tri.slice(6), ...tri.slice(3, 6), ...tri.slice(0, 3)];
+    g.setAttribute('position', new T.Float32BufferAttribute([...tri, ...back], 3));
+    g.computeVertexNormals();
+    b.add(g, ['#ff6f7d', '#ffd35a', '#5fb8a8', '#5b9bd5', '#ff9f43'][i % 5], 0, 0, 0);
+  }
+  return b.group();
+}
+export function barrels() { // flower tubs
+  const b = new Build({ still: true });
+  for (const [x, z, k] of [[0, 0, 1], [0.52, 0.12, 0.78]]) {
+    b.cyl(0.26 * k, 0.21 * k, 0.36 * k, '#a9764c', x, 0, z, 18);
+    for (const y of [0.07, 0.25]) b.ring((0.225 + y * 0.12) * k, 0.014, '#4a5a62', x, y * k, z, { x: Math.PI / 2 });
+    b.cyl(0.23 * k, 0.23 * k, 0.02, '#5b4335', x, 0.35 * k, z, 16);
+    planter(b, x, 0.16 * k, z, 0.34 * k, 3 + k * 10);
+  }
+  return b.group();
+}
+
 export function plaque() {
-  const b = new Build();
+  const b = new Build({ still: true });
   b.box(0.8, 0.2, 0.6, '#a59d8e', 0, 0, 0);
   b.box(0.62, 0.62, 0.36, '#cfc7b6', 0, 0.2, 0);
   b.box(0.76, 0.5, 0.08, '#4b6a78', 0, 0.72, 0.1, { x: -0.5 });
@@ -462,7 +626,7 @@ export function plaque() {
 }
 
 export function signpost() {
-  const b = new Build();
+  const b = new Build({ still: true });
   b.box(0.1, 0.6, 0.1, '#7a5237', 0, 0, 0);
   b.box(0.86, 0.48, 0.12, '#a9764c', 0, 0.42, 0.02);
   b.box(0.7, 0.05, 0.02, '#f6e7c8', 0, 0.72, 0.09);
@@ -471,7 +635,7 @@ export function signpost() {
 }
 
 export function lamp() {
-  const b = new Build();
+  const b = new Build({ still: true });
   b.cyl(0.13, 0.17, 0.16, '#2f4650', 0, 0, 0);
   b.cyl(0.04, 0.06, 1.75, '#2f4650', 0, 0.1, 0, 10);
   b.ball(0.07, '#2f4650', 0, 1.5, 0);
@@ -483,12 +647,14 @@ export function lamp() {
 }
 
 export function car() {
-  const b = new Build(), body = '#d6dde3';
+  const b = new Build({ still: true }), body = '#d6dde3';
+  b.layer = 'gloss';
   b.box(2.4, 0.36, 1.12, body, 0, 0.24, 0, { r: 0.16, seg: 3 });
   b.box(2.2, 0.16, 1.14, '#2a323a', 0, 0.2, 0, { r: 0.06 });
   b.box(1.42, 0.46, 0.98, '#27323c', -0.16, 0.52, 0, { r: 0.2, seg: 4 });
   b.box(1.0, 0.1, 0.9, body, -0.18, 0.92, 0, { r: 0.045, seg: 2 });
   for (const s of [-1, 1]) for (const x of [-0.5, 0.16]) b.box(0.05, 0.4, 0.03, body, x, 0.55, s * 0.485, { r: 0.01 });
+  b.layer = 'solid';
   for (const x of [-0.74, 0.76]) for (const z of [-0.5, 0.5]) {
     b.cyl(0.25, 0.25, 0.18, '#22262b', x, 0.16, z, 20, { x: Math.PI / 2 });
     b.cyl(0.15, 0.15, 0.2, '#e6eaed', x, 0.15, z, 10, { x: Math.PI / 2 });
@@ -499,13 +665,13 @@ export function car() {
 }
 
 export function tram() {
-  const b = new Build();
+  const b = new Build({ still: true });
   for (const z of [-0.4, 0.4]) b.box(5.6, 0.04, 0.07, '#8b8f94', 0, 0, z, { r: 0 });
   b.box(2.6, 0.24, 1, '#3a3330', 0, 0.06, 0);
-  b.box(3.4, 0.85, 1.26, '#f7c52e', 0, 0.26, 0, { r: 0.14, seg: 3 });
+  b.gloss(g => g.box(3.4, 0.85, 1.26, '#f7c52e', 0, 0.26, 0, { r: 0.14, seg: 3 }));
   b.box(3.42, 0.07, 1.28, '#fffaf0', 0, 0.92, 0, { r: 0.02 });
   b.box(3.3, 0.8, 1.18, '#fff6dc', 0, 1.0, 0, { r: 0.12, seg: 2 });
-  b.box(3.65, 0.16, 1.4, '#f3ecd9', 0, 1.76, 0, { r: 0.075, seg: 2 });
+  b.gloss(g => g.box(3.65, 0.16, 1.4, '#f3ecd9', 0, 1.76, 0, { r: 0.075, seg: 2 }));
   b.box(2.2, 0.14, 0.8, '#e0d8c2', 0, 1.9, 0, { r: 0.06, seg: 2 });
   b.glass(g => { for (let i = -2; i <= 2; i++) g.box(0.5, 0.52, 1.2, '#ffe0a0', i * 0.62, 1.14, 0, { r: 0 }); for (const s of [-1, 1]) g.box(1.68 * 2, 0.5, 0.8, '#ffe0a0', 0, 1.15, 0, { r: 0 }); });
   b.box(0.05, 0.95, 0.05, '#3a3330', 0.35, 1.95, 0, { z: 0.6, r: 0 });
@@ -517,7 +683,7 @@ export function tram() {
 
 // Red suspension bridge across the river, `len` tiles long, deck along z.
 export function bridge(len) {
-  const b = new Build(), RED = '#c8402f';
+  const b = new Build({ still: true }), RED = '#c8402f';
   const span = len * 0.27;
   for (const s of [-1, 1]) {
     b.box(0.18, 0.34, len, RED, s * 1.35, 0, 0);
@@ -575,11 +741,11 @@ const MINI = {
   },
 };
 export function pedestal(title) {
-  const g = new T.Group(), base = new Build();
+  const g = new T.Group(), base = new Build({ still: true });
   base.cyl(0.46, 0.52, 0.14, '#cfc6b4', 0, 0, 0, 24);
   base.cyl(0.3, 0.38, 0.6, '#fbf4e4', 0, 0.12, 0, 24);
   base.ring(0.37, 0.04, '#e6c36a', 0, 0.2, 0, { x: Math.PI / 2 });
-  base.cyl(0.47, 0.34, 0.15, '#4f7f94', 0, 0.7, 0, 24);
+  base.gloss(g => g.cyl(0.47, 0.34, 0.15, '#4f7f94', 0, 0.7, 0, 32));
   g.add(base.group());
   const mini = new Build({ ao: false });
   (MINI[title.toLowerCase()] || (b => b.box(0.5, 0.5, 0.5, '#4b9fd0', 0, 0.1, 0)))(mini);
@@ -590,13 +756,43 @@ export function pedestal(title) {
   return g;
 }
 
+// A cut gem in a gold mount: the same diamond as in the corner of the screen
+export function badge(color) {
+  const b = new Build({ ao: false }), pos = [], nor = [], v = [0, 1, 2].map(() => new T.Vector3());
+  const face = (...pts) => {
+    v.forEach((p, i) => p.set(...pts[i]));
+    const n = v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])).normalize();
+    for (const i of pts.length > 3 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) { pos.push(...pts[i]); nor.push(n.x, n.y, n.z); }
+  };
+  for (const f of [1, -1]) {
+    const ring = (r, z) => [0, 1, 2, 3].map(i => [Math.sin(i * Math.PI / 2) * r * f, Math.cos(i * Math.PI / 2) * r, z * f]);
+    const rim = ring(0.27, 0.06), table = ring(0.14, 0.14);
+    for (let i = 0; i < 4; i++) face(rim[(i + 1) % 4], rim[i], table[i], table[(i + 1) % 4]);
+    face(table[3], table[2], table[1], table[0]);
+  }
+  const cut = new T.BufferGeometry();
+  cut.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  cut.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+  b.gloss(g => {
+    g.box(0.46, 0.46, 0.11, '#f2b63c', 0, -0.23, 0, { z: Math.PI / 4, r: 0.05, seg: 3 });
+    g.add(cut, color, 0, 0, 0);
+    for (let i = 0; i < 4; i++) g.ball(0.045, '#ffe08a', Math.sin(i * Math.PI / 2) * 0.3, Math.cos(i * Math.PI / 2) * 0.3, 0);
+  });
+  return b.group();
+}
+
 export function orb() {
   const b = new Build({ ao: false });
-  b.add(new T.SphereGeometry(0.2, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#4b6a78', 0, 0, 0);
-  b.add(new T.SphereGeometry(0.2, 24, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#ffe3a0', 0, 0, 0);
-  b.ring(0.2, 0.025, '#22303a', 0, 0, 0, { x: Math.PI / 2 });
-  // { } on the front instead of a button
-  b.box(0.04, 0.12, 0.03, '#22303a', -0.06, -0.06, 0.19);
-  b.box(0.04, 0.12, 0.03, '#22303a', 0.06, -0.06, 0.19);
+  b.gloss(g => {
+    g.add(new T.SphereGeometry(0.19, 32, 24), '#12708f', 0, 0, 0);
+    // Two hoops crossing at the back, like branches
+    for (const s of [-1, 1]) g.ring(0.198, 0.014, '#f2b63c', 0, 0, 0, { x: Math.PI / 2 + 0.5, z: s * 0.55 });
+  });
+  // Lit { } on the front, standing just off the surface
+  const brace = s => t => {
+    const y = (t - 0.5) * 2, x = 0.05 + 0.02 * (1 - y ** 4) + 0.022 * Math.max(0, 1 - Math.abs(y) * 4);
+    return [s * x, y * 0.085, Math.sqrt(0.196 ** 2 - x * x - (y * 0.085) ** 2)];
+  };
+  b.led(g => { for (const s of [-1, 1]) g.tube(brace(s), () => 0.0125, '#ffe08a', 0, 1, 20, 8); });
   return b.group();
 }
