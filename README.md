@@ -17,6 +17,31 @@ The CV is served in two printable versions, both built from the same data:
 - `/print-full`: two pages, rendered to `/assets/docs/resume-full.pdf`. Not linked anywhere;
   share the URL directly.
 
+## The platform game
+
+`/super/` is the CV as a side-scrolling 3D platform game built with [three.js](https://threejs.org),
+in the spirit of the classic ones. Characters, art, sounds and music are all original and
+generated in code. The worlds come from `_data/data.yml`:
+
+- Degrees are power-ups in the first world.
+- Each job is a world. Its `tags` become `{ }` blocks, and a job with several `roles` gets a
+  promotion halfway through. A new job adds a world.
+- Each project is a stop in the last world. To give one a hands-on exhibit, add it to `EXHIBITS`
+  in [`levels.js`](assets/js/super/levels.js) and [`exhibits.js`](assets/js/super/exhibits.js);
+  otherwise it gets a plain one.
+- The main `stack` fills a secret room under the first world. Every world hides three medals, and
+  the current job ends with a boss.
+
+Progress is kept in the visitor's own browser (`localStorage`). The picture used in link previews is
+a screenshot of the title, [`super.jpg`](assets/images/super.jpg).
+
+It plays with a keyboard, touch or a gamepad. Devices that are too slow drop resolution first, then
+the glow and blur.
+
+The code is ES modules in [`assets/js/super`](assets/js/super) with no build step. three.js is
+self-hosted as a trimmed bundle; rebuild or upgrade it with
+[`scripts/vendor-three.sh`](scripts/vendor-three.sh).
+
 ## Running locally
 
 Requires the Ruby version in [`.ruby-version`](.ruby-version).
@@ -41,3 +66,7 @@ make pdf       # build, then render both CV PDFs into _site/assets/docs/ (needs 
   [`_data/icons.yml`](_data/icons.yml) (CC BY 4.0).
 - Font: [Roboto](https://github.com/googlefonts/roboto-classic), self-hosted in
   [`assets/fonts`](assets/fonts) (SIL OFL 1.1, see [`LICENSE`](assets/fonts/LICENSE)).
+- Game font: [Lilita One](https://fonts.google.com/specimen/Lilita+One), self-hosted in
+  [`assets/fonts`](assets/fonts) (SIL OFL 1.1, see [`LICENSE-lilita-one`](assets/fonts/LICENSE-lilita-one)).
+- 3D engine: [three.js](https://threejs.org) 0.188.0, bundled in
+  [`assets/js/super/lib`](assets/js/super/lib) (MIT, see [`three.LICENSE`](assets/js/super/lib/three.LICENSE)).

@@ -1,0 +1,118 @@
+---
+layout: null
+permalink: /super/
+title: The platform game
+---
+{%- assign d = site.data.data -%}
+{%- assign me = d.sidebar -%}
+{%- assign first = me.name | split: ' ' | first -%}
+{%- capture page_title %}Super {{ first }} | {{ me.name }}{% endcapture -%}
+{%- capture page_desc %}The CV of {{ me.name }}, {{ me.tagline }}, as a 3D platform game. Run and jump from the first degree to today.{% endcapture -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>{{ page_title }}</title>
+  <meta name="description" content="{{ page_desc }}">
+  <meta name="theme-color" content="#1d1b3a">
+  <meta property="og:title" content="{{ page_title }}">
+  <meta property="og:description" content="{{ page_desc }}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ site.url }}{{ site.baseurl }}/super/">
+  <meta property="og:image" content="{{ site.url }}{{ site.baseurl }}/assets/images/super.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="{{ site.url }}{{ site.baseurl }}/super/">
+  <link rel="icon" href="{{ site.baseurl }}/favicon.ico">
+  <link rel="apple-touch-icon" href="{{ site.baseurl }}/apple-touch-icon.png">
+  <link rel="preload" href="{{ site.baseurl }}/assets/fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="{{ site.baseurl }}/assets/js/super/lib/three.min.js">
+  <link rel="stylesheet" href="{{ site.baseurl }}/assets/css/super.css">
+</head>
+<body class="on-title">
+  <canvas id="game" tabindex="-1" aria-label="Platform game. Left and right arrows move, Space jumps, Down pounds the ground, Escape opens the menu."></canvas>
+
+  <div id="hud" hidden>
+    <p class="chip"><i class="coin" aria-hidden="true"></i><span class="sr-only">Coins</span> <b id="coins">0</b></p>
+    <p class="chip" id="skill-chip"><i class="braces" aria-hidden="true">{ }</i><span class="sr-only">Skills</span> <b id="skills">0/0</b></p>
+    <p class="chip" id="medal-chip"><i class="star" aria-hidden="true"></i><span class="sr-only">Medals</span> <b id="medals">0/3</b></p>
+    <p class="chip where"><span id="where">World 1</span> <b id="year"></b></p>
+    <button type="button" class="chip sound" aria-pressed="false">Sound off</button>
+    <button type="button" class="chip" id="open-menu">Menu</button>
+  </div>
+
+  <main id="title">
+    <h1 aria-label="Super {{ first }}"><span class="super" aria-hidden="true">Super</span><span class="name" id="logo" aria-hidden="true">{{ first }}</span></h1>
+    <p class="lead">{{ me.name }}, {{ me.tagline }}. My CV as a platform game.</p>
+    <button type="button" id="start" class="big" disabled>Loading</button>
+    <p class="links">
+      <button type="button" id="fresh" hidden>Start over</button>
+      <button type="button" class="sound" aria-pressed="false">Sound off</button>
+      <a href="{{ site.baseurl }}/">Read the CV instead</a>
+    </p>
+    <p class="keys"><kbd>←</kbd> <kbd>→</kbd> move <kbd>Space</kbd> jump <kbd>↓</kbd> pound</p>
+    <p class="failure">The 3D game could not start in this browser. <a href="{{ site.baseurl }}/">The CV has everything in it.</a></p>
+    <noscript><p class="failure shown">The game needs JavaScript. <a href="{{ site.baseurl }}/">The CV has everything in it.</a></p></noscript>
+  </main>
+
+  <section id="card" aria-live="polite" hidden></section>
+  <p id="toast" role="status"></p>
+
+  <div id="touch" aria-hidden="true">
+    <button type="button" data-key="left" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15 3v14L3 10z"/></svg></button>
+    <button type="button" data-key="right" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3v14l12-7z"/></svg></button>
+    <button type="button" data-key="down" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14l-7 12z"/></svg></button>
+    <button type="button" data-key="jump" tabindex="-1">Jump</button>
+  </div>
+
+  <div id="iris" aria-hidden="true"></div>
+  <div id="intro" aria-live="polite"></div>
+
+  <section id="end" aria-labelledby="end-title" hidden>
+    <h2 id="end-title">Course clear</h2>
+    <p id="score"></p>
+    <p id="praise" hidden>You found everything. There is nothing left to hide from you.</p>
+    <p>That is the whole career so far. If you would like to talk about the next level, here is how to reach me.</p>
+    <p class="actions">
+      {% if me.email %}<a class="big" href="mailto:{{ me.email }}">Email me</a>{% endif %}
+      {% if me.linkedin %}<a href="https://linkedin.com/in/{{ me.linkedin }}" target="_blank" rel="noopener noreferrer">LinkedIn</a>{% endif %}
+      {% if me.github %}<a href="https://github.com/{{ me.github }}" target="_blank" rel="noopener noreferrer">GitHub</a>{% endif %}
+      {% if me.pdf %}<a href="{{ site.baseurl }}{{ me.pdf }}" target="_blank" rel="noopener noreferrer">Resume PDF</a>{% endif %}
+      <a href="{{ site.baseurl }}/">Read the CV</a>
+      <button type="button" id="again">Play again</button>
+    </p>
+  </section>
+
+  <dialog id="menu" aria-labelledby="menu-title">
+    <header><h2 id="menu-title">Paused</h2><button type="button" id="resume" class="big">Resume</button></header>
+    <h3>Go to world</h3>
+    <ol id="worlds"></ol>
+    <h3>Skills found</h3>
+    <ul id="found"></ul>
+    <footer>
+      <button type="button" class="sound" aria-pressed="false">Sound off</button>
+      <a href="{{ site.baseurl }}/">Read the CV</a>
+      {% if me.pdf %}<a href="{{ site.baseurl }}{{ me.pdf }}" target="_blank" rel="noopener noreferrer">Resume PDF</a>{% endif %}
+    </footer>
+  </dialog>
+
+  {%- comment %} Only what the game uses; "</" is escaped so the data cannot close the tag. {% endcomment %}
+  <script type="application/json" id="cv-data">
+  {%- capture json -%}
+  {
+    "name": {{ me.name | jsonify }},
+    "tagline": {{ me.tagline | jsonify }},
+    "stack": {{ me.stack | map: 'item' | jsonify }},
+    "about": {{ d['career-profile'] | jsonify }},
+    "education": {{ d.education | jsonify }},
+    "experiences": {{ d.experiences | jsonify }},
+    "projects": {{ d.projects | jsonify }}
+  }
+  {%- endcapture -%}
+  {{ json | replace: '</', '<\/' }}
+  </script>
+  <script type="module" src="{{ site.baseurl }}/assets/js/super/main.js"></script>
+</body>
+</html>

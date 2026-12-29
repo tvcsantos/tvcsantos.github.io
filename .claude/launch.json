@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "mario-cv", "runtimeExecutable": "bundle", "runtimeArgs": ["exec", "jekyll", "serve", "--port", "4017"], "port": 4017 }
+  ]
+}
