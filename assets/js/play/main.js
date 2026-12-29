@@ -6,6 +6,8 @@ import { createBattle } from './battle.js';
 import { person, HERO } from './models.js';
 import { createPost } from './post.js';
 import { createMotes } from './motes.js';
+import { createFx } from './fx.js';
+import { createLife } from './life.js';
 import { U } from './materials.js';
 import { creature } from './creatures.js';
 import { ui, wait, el, arrows, isCalm } from './ui.js';
@@ -38,12 +40,12 @@ async function boot() {
 
   /* ---------- Scene ---------- */
   const world = createWorld(cv);
-  const motes = createMotes();
+  const motes = createMotes(), fx = createFx(), life = createLife(world, fx);
   const battle = createBattle();
   const scene = new T.Scene();
   scene.fog = new T.Fog('#cfeaf0', 30, 64);
   scene.background = new T.Color('#cfeaf0');
-  scene.add(world.group, motes.points);
+  scene.add(world.group, motes.points, fx.points, life.group);
   const sky = new T.HemisphereLight('#ffffff', '#6f9a63', 1.6);
   const sun = new T.DirectionalLight('#ffffff', 2);
   sun.castShadow = true;
@@ -113,7 +115,7 @@ async function boot() {
   store.caught = store.caught.filter(n => world.spots.some(s => s.name === n));
   if (store.caught.length) setBuddy(store.caught[store.caught.length - 1]);
 
-  const busy = () => mode !== 'play' || ui.talking || inBattle || $('menu').open;
+  const busy = () => mode !== 'play' || ui.talking || evolving || inBattle || $('menu').open;
 
   function step(dir) {
     me.dir = dir;
@@ -208,8 +210,7 @@ async function boot() {
     async sign({ chapter: c, next }) {
       await ui.say([`North: ${next.name}. ${next.sub}.`, `South: ${c.name}. ${c.sub}.`], { speaker: 'Signpost' });
     },
-    async npc({ chapter: c, mesh }) {
-      mesh.rotation.y = Math.atan2(me.x - mesh.position.x, -me.r - mesh.position.z);
+    async npc({ chapter: c }) {
       await ui.say(HINTS[c.style || c.kind] || HINTS.home);
     },
   };
@@ -219,21 +220,31 @@ async function boot() {
     held.length = 0;
     sound.play('ok');
     const had = hasBadge(item.chapter);
+    scene_ = item;
     await STORY[item.kind](item);
     if (stops.includes(item) && !seen(item.id)) {
       store.seen.push(item.id);
       save();
       if (item.chapter.kind !== 'home' && !had && hasBadge(item.chapter)) {
         sound.play('win');
+        cheering = true;
+        confetti();
         await ui.say({ text: `Tiago earned the ${item.chapter.name} badge!` });
+        cheering = false;
       }
     }
     ui.close();
+    scene_ = null;
     refreshHud();
     canvas.focus();
   }
 
-  let evolving = 0;
+  // `scene_` is what the camera is framing during dialogue
+  let scene_ = null, cheering = false, evolving = 0;
+  const PARTY = ['#ff6f7d', '#ffd35a', '#5fd0b8', '#5b9bd5', '#b58cff', '#ffffff'];
+  function confetti() {
+    for (let i = 0; i < 3; i++) setTimeout(() => fx.burst({ at: tip.set(hero.position.x + (i - 1) * 0.9, 1.3, hero.position.z + 0.3), count: 34, colors: PARTY, speed: 2.1, up: 5, gravity: 5.5, drag: 1.4, life: [1.3, 2.3], size: [0.09, 0.16], shape: 'chip' }), i * 180);
+  }
   async function evolve() {
     ui.close();
     sound.play('win');
@@ -241,6 +252,7 @@ async function boot() {
     await wait(isCalm() ? 300 : 1700);
     evolving = 0;
     hero.scale.setScalar(1);
+    fx.burst({ at: tip.copy(hero.position).setY(0.9), count: 60, colors: ['#fff3b0', '#ffd35a', '#ffffff'], speed: 3.6, up: 2.4, gravity: 2, drag: 2, life: [0.6, 1.2], size: [0.14, 0.3], shape: 'star', glow: 1.8 });
   }
 
   async function encounter(spot) {
@@ -445,7 +457,8 @@ async function boot() {
   window.addEventListener('resize', resize);
   resize();
 
-  const focus = new T.Vector3(), want = new T.Vector3(), tip = new T.Vector3();
+  let lastStride = 0;
+  const view = new T.Vector3(), focus = new T.Vector3(), want = new T.Vector3(), tip = new T.Vector3();
   let snap = true, last = performance.now(), time = 0;
   const turn = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
 
@@ -483,7 +496,7 @@ async function boot() {
       U.night.value = U.clouds.value = 0;
       post.final.uTint.value.set(1, 1, 1);
       post.final.uGlow.value = 0.3;
-      battle.update(dt);
+      battle.update(dt, canvas.height);
       post.render(battle.scene, battle.camera, 0.35);
       $('prompt').hidden = true;
       requestAnimationFrame(frame);
@@ -494,16 +507,31 @@ async function boot() {
     const ease = 1 - Math.exp(-dt * 14);
     const x = me.fromX + (me.x - me.fromX) * me.t, r = me.fromR + (me.r - me.fromR) * me.t;
     hero.position.set(x, 0, -r);
-    hero.rotation.y = evolving ? hero.rotation.y + dt * 16 : turn(hero.rotation.y, DIRS[me.dir][2], ease);
+    hero.rotation.y = evolving ? hero.rotation.y + dt * 16 : turn(hero.rotation.y, cheering ? 0 : DIRS[me.dir][2], ease);
     if (evolving) hero.scale.setScalar(isCalm() ? 1 : 1 + Math.abs(Math.sin(time * 9)) * 0.45);
-    hero.userData.walk(me.phase, me.moving ? 1 : 0);
+    if (cheering && !isCalm()) hero.userData.cheer(time);
+    else { hero.position.y = 0; hero.userData.walk(me.phase, me.moving ? 1 : 0); }
+    if (!isCalm()) hero.userData.idle(time);
+    if (evolving) {
+      const a = time * 14, y = (time * 1.6) % 2.2;
+      fx.burst({ at: tip.set(hero.position.x + Math.cos(a) * 0.8, y, hero.position.z + Math.sin(a) * 0.8), count: 2, colors: ['#fff3b0', '#9fe8ff', '#ffffff'], speed: 0.2, up: 0.8, gravity: -1, life: [0.4, 0.9], size: [0.12, 0.26], shape: 'star', glow: 1.8 });
+    }
+    // Dust on the road, clippings in the long grass
+    const stride = Math.floor(me.phase / Math.PI);
+    if (me.moving && stride !== lastStride) {
+      const grass = world.kindAt(me.x, me.r) === 2;
+      fx.burst({ at: tip.set(x, 0.1, -r), count: grass ? 6 : 3, colors: grass ? ['#7fc653', '#a4de5c', '#3f8f42'] : ['#f3e2bd', '#e3c795'], speed: grass ? 1.3 : 0.5, up: grass ? 2.4 : 0.6, gravity: grass ? 6 : 0.2, life: [0.35, 0.7], size: grass ? [0.07, 0.13] : [0.16, 0.3], shape: grass ? 'chip' : 'soft', alpha: grass ? 1 : 0.45, grow: grass ? 0 : 1 });
+    }
+    lastStride = stride;
+    U.feet.value[0].set(x, -r);
     if (buddy) {
       const bx = buddy.fromX + (buddy.x - buddy.fromX) * me.t, br = buddy.fromR + (buddy.r - buddy.fromR) * me.t;
       const dx = x - bx, dz = r - br;
       buddy.mesh.position.set(bx, me.moving && !isCalm() ? Math.abs(Math.sin(me.phase)) * 0.14 : 0, -br);
+      U.feet.value[1].set(bx, -br);
       if (dx || dz) buddy.mesh.rotation.y = turn(buddy.mesh.rotation.y, Math.atan2(dx, -dz), ease);
     }
-    world.tick(time, isCalm());
+    world.tick(time, isCalm(), hero.position, ease);
 
     const narrow = camera.aspect < 0.8, wide = camera.aspect > 1.9;
     if (mode === 'title') {
@@ -512,13 +540,27 @@ async function boot() {
       want.set(17.5, 0, -(12 + t * (world.H - 34)));
     } else want.set(Math.min(21, Math.max(14, x)), 0, -r - 0.8);
     if (narrow) want.x = mode === 'title' ? 17.5 : x;
-    if (snap) { focus.copy(want); snap = false; } else focus.lerp(want, 1 - Math.exp(-dt * 7));
+    // Three framings: overview, close-up while talking, low glide on the title.
+    // Each is [height, distance back, look-at height].
     const zoom = narrow ? 1.3 : wide ? 1.08 : 1.18;
-    camera.position.set(focus.x, 12.4 * zoom, focus.z + 13.6 * zoom);
-    camera.lookAt(focus.x, 0.6, focus.z);
+    const talking = scene_ && (ui.talking || evolving) && mode === 'play';
+    const shot = mode === 'title' ? [5.2, 11.5, 1.7] : talking ? [6.1 * zoom, 8.4 * zoom, 0.1] : [12.4 * zoom, 13.6 * zoom, 0.6];
+    if (talking) {
+      const { min, max } = scene_.box;
+      want.set(x * 0.65 + (min.x + max.x) * 0.175, 0, -r + 0.5);
+      if (narrow) want.x = x;
+    }
+    if (snap) { focus.copy(want); view.set(...shot); snap = false; } else {
+      focus.lerp(want, 1 - Math.exp(-dt * (talking ? 3.2 : 7)));
+      view.lerp(tip.set(...shot), isCalm() ? 1 : 1 - Math.exp(-dt * 3.2));
+    }
+    camera.position.set(focus.x, view.x, focus.z + view.y);
+    camera.lookAt(focus.x, view.z, focus.z);
     U.clouds.value = 1;
     setDaylight(Math.min(1, Math.max(0, (-focus.z - 8) / (world.H - 32))), focus);
     motes.update(focus, U.night.value, isCalm());
+    life.update(dt, time, focus, U.night.value, isCalm());
+    fx.update(dt, canvas.height);
     post.render(scene, camera, 0.8);
 
     const near = !busy() && !me.moving && !me.path.length ? facing() : null;

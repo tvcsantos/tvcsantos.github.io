@@ -3,7 +3,7 @@
 import * as T from '../../lib/three.min.js';
 
 // Animated by the game loop. night: 0 = morning, 1 = dusk.
-export const U = { time: { value: 0 }, night: { value: 0 }, clouds: { value: 1 }, wind: { value: 1 } };
+export const U = { time: { value: 0 }, night: { value: 0 }, clouds: { value: 1 }, wind: { value: 1 }, feet: { value: [new T.Vector2(-99, 0), new T.Vector2(-99, 0)] } };
 
 const c = new T.Color();
 export const glsl = hex => { c.set(hex); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
@@ -22,10 +22,10 @@ export const NOISE = /* glsl */`
 export function patch(mat, { vertex = '', head = '', fragment = '', light = '', uniforms = {}, upNormals = false, rim = 0.35 }, key) {
   mat.customProgramCacheKey = () => key;
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uTime: U.time, uNight: U.night, uClouds: U.clouds, uWind: U.wind }, uniforms);
+    Object.assign(s.uniforms, { uTime: U.time, uNight: U.night, uClouds: U.clouds, uWind: U.wind, uFeet: U.feet }, uniforms);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vWorld; uniform float uTime; uniform float uWind;`)
+        varying vec3 vWorld; uniform float uTime; uniform float uWind; uniform vec2 uFeet[2];`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vertex}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 wp_ = vec4(transformed, 1.0);
@@ -61,15 +61,25 @@ const SWAY = amount => /* glsl */`
   float bend_ = position.y * position.y * ${amount} * uWind;
   transformed.x += gust_ * bend_;
   transformed.z += gust_ * bend_ * 0.45;`;
-export const leafMat = patch(new T.MeshLambertMaterial({ vertexColors: true }), {
-  vertex: SWAY('0.012'), rim: 0.45,
-  // Fine leaf dapple, averaged over three planes so it never stretches
-  fragment: `
-    vec3 lp_ = vWorld * 13.0;
-    float leaf_ = (noise(lp_.xz) + noise(lp_.xy + 5.0) + noise(lp_.yz + 9.0)) / 3.0;
-    diffuseColor.rgb *= 0.82 + 0.36 * smoothstep(0.32, 0.68, leaf_);`,
-}, 'leaf');
-export const grassMat = patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { vertex: SWAY('0.22'), upNormals: true, rim: 0 }, 'grass');
+export const leafMat = patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { vertex: SWAY('0.012'), upNormals: true, rim: 0.3 }, 'leaf');
+export const grassMat = patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), {
+  // Blades lean away from whoever walks through (uFeet, in world space)
+  vertex: `${SWAY('0.22')}
+    mat3 turn_ = mat3(modelMatrix);
+    vec3 at_ = (modelMatrix * vec4(position, 1.0)).xyz;
+    #ifdef USE_INSTANCING
+      turn_ = turn_ * mat3(instanceMatrix);
+      at_ = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;
+    #endif
+    for (int i = 0; i < 2; i++) {
+      vec2 away_ = at_.xz - uFeet[i];
+      float near_ = smoothstep(0.85, 0.1, length(away_));
+      vec3 push_ = vec3(normalize(away_ + 0.001) * near_ * position.y * 1.15, 0.0).xzy;
+      push_.y = -near_ * position.y * 0.45;
+      transformed += (push_ * turn_) / max(0.01, dot(turn_[0], turn_[0]));
+    }`,
+  upNormals: true, rim: 0,
+}, 'grass');
 
 // Window glass: reflects the sky by day, warm and bright at dusk.
 export const glassMat = patch(new T.MeshLambertMaterial({ vertexColors: true }), {

@@ -46,7 +46,9 @@ function merge(parts, material, ao) {
       pos.push(p[i], p[i + 1], p[i + 2]);
       nor.push(nx, ny, nz);
       const t = opt.to ? (p[i + 1] - lo) / (hi - lo || 1) : 0;
-      const k = ao ? 0.7 + 0.3 * smooth(-0.05, 0.55, p[i + 1]) : 1;
+      let k = ao ? 0.7 + 0.3 * smooth(-0.05, 0.55, p[i + 1]) : 1;
+      // `vary`: random brightness per quad, for loose leaves
+      if (opt.vary) k *= 1 + (((Math.floor(i / 18) * 0.618) % 1) - 0.5) * opt.vary;
       col.push((tint.r + (tint2.r - tint.r) * t) * k, (tint.g + (tint2.g - tint.g) * t) * k, (tint.b + (tint2.b - tint.b) * t) * k);
     }
   }

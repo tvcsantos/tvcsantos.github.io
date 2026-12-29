@@ -6,6 +6,7 @@ import { person, HERO, orb, treeGeometry, tallGrassGeometry, tuftGeometry, flowe
 import { creature } from './creatures.js';
 import { ui, wait, isCalm } from './ui.js';
 import { sound } from './sound.js';
+import { createFx } from './fx.js';
 
 const MOVES = [
   { label: 'Unit Test', hint: 'steady', dmg: [22, 30], hit: 1, text: 'Every edge case is covered!' },
@@ -92,8 +93,11 @@ export function createBattle() {
   scene.add(ball);
 
   const camera = new T.PerspectiveCamera(34, 1, 0.1, 100);
-  const HOME = new T.Vector3(2.1, 0.02, -1.6);
-  let foe = null, time = 0;
+  const HOME = new T.Vector3(2.1, 0.02, -1.6), CHEST = new T.Vector3(2.1, 0.95, -1.4);
+  const rest = new T.Vector3(), aim = new T.Vector3();
+  const fx = createFx();
+  scene.add(fx.points);
+  let foe = null, time = 0, intro = 0, shake = 0;
   const anims = new Set();
 
   function animate(seconds, fn) {
@@ -105,9 +109,22 @@ export function createBattle() {
 
   return {
     scene, camera,
-    update(dt) {
+    update(dt, height) {
       time += dt;
+      fx.update(dt, height);
+      hero.userData.idle(isCalm() ? 1 : time);
+      // Opens close on the creature, pulls back, then drifts gently
+      intro = isCalm() ? 0 : Math.max(0, intro - dt / 1.7);
+      shake = Math.max(0, shake - dt * 2.6);
+      const k = intro * intro * (3 - 2 * intro), drift = isCalm() ? 0 : 1, s = shake * shake * 0.2;
+      camera.position.set(
+        rest.x + (3.4 - rest.x) * k + Math.sin(time * 0.35) * 0.28 * drift + (Math.random() - 0.5) * s,
+        rest.y + (1.1 - rest.y) * k + Math.sin(time * 0.5) * 0.08 * drift + (Math.random() - 0.5) * s,
+        rest.z + (3.4 - rest.z) * k);
+      camera.lookAt(aim.x + (HOME.x - aim.x) * k, aim.y + (0.8 - aim.y) * k, aim.z + (HOME.z - aim.z) * k);
+      if (ball.visible && ball.position.y > 1) fx.burst({ at: ball.position, count: 1, colors: ['#ffe9a8', '#9fe8ff'], speed: 0.2, up: 0.1, gravity: 0, life: [0.3, 0.5], size: [0.12, 0.2], shape: 'star', glow: 1.6 });
       if (foe) foe.position.y = foe.userData.base + (isCalm() ? 0 : Math.abs(Math.sin(time * 2.6)) * 0.06);
+      if (foe && !isCalm() && foe.scale.x > 1.4) foe.scale.y = foe.scale.x * (1 + Math.sin(time * 5.2) * 0.022);
       for (const a of [...anims]) {
         a.t = Math.min(1, a.t + dt / a.len);
         a.fn(a.t);
@@ -120,8 +137,8 @@ export function createBattle() {
       const narrow = aspect < 1.15;
       camera.fov = narrow ? 46 : 34;
       const dist = narrow ? Math.max(9, 3.5 / (Math.tan(camera.fov * Math.PI / 360) * aspect)) : 9.6;
-      camera.position.set(-0.7, dist * (narrow ? 0.42 : 0.32), dist * 0.94);
-      camera.lookAt(0.15, narrow ? -0.6 : 0.35, 0);
+      rest.set(-0.7, dist * (narrow ? 0.42 : 0.32), dist * 0.94);
+      aim.set(0.15, narrow ? -0.6 : 0.35, 0);
       scene.fog.near = dist + 5;
       scene.fog.far = dist + 38;
       camera.updateProjectionMatrix();
@@ -138,6 +155,7 @@ export function createBattle() {
       foe.scale.setScalar(1.45);
       scene.add(foe);
       ball.visible = false;
+      intro = 1;
       let hp = 100;
       const panel = $('foe'), bar = $('foe-hp');
       $('foe-name').textContent = c.name;
@@ -168,6 +186,9 @@ export function createBattle() {
             await ui.say('The build failed. No damage!');
           } else {
             sound.play('hit');
+            const big = move.dmg[1] > 50;
+            shake = isCalm() ? 0 : big ? 1.3 : 0.8;
+            fx.burst({ at: CHEST, count: big ? 46 : 22, colors: big ? ['#ff7a45', '#ffd35a', '#ffffff'] : ['#fff3b0', '#ffffff', '#9fe8ff'], speed: big ? 5 : 3.4, up: 2.2, gravity: 5, drag: 2.4, life: [0.3, 0.7], size: [0.14, 0.34], shape: 'star', glow: 1.7 });
             hp = Math.max(4, hp - between(move.dmg));
             showHp();
             await animate(0.4, t => { foe.position.x = HOME.x + Math.sin(t * 30) * 0.14 * (1 - t); foe.visible = isCalm() || Math.floor(t * 8) % 2 === 0 || t === 1; });
@@ -184,6 +205,7 @@ export function createBattle() {
           });
           await animate(0.3, t => foe.scale.setScalar(1.45 * (1 - t) + 0.001));
           foe.visible = false;
+          fx.burst({ at: CHEST, count: 26, colors: ['#ffffff', '#ffe9a8'], speed: 1.6, up: 0.8, gravity: -0.5, drag: 2, life: [0.4, 0.8], size: [0.12, 0.28], glow: 1.5 });
           await animate(0.35, t => { ball.position.y = 0.7 - 0.44 * t * t; ball.rotation.x = 0; });
           const caught = Math.random() < 0.3 + 0.75 * (1 - hp / 100);
           const wobbles = caught ? 3 : 1 + Math.floor(Math.random() * 2);
@@ -194,6 +216,7 @@ export function createBattle() {
           }
           if (caught) {
             sound.play('win');
+            fx.burst({ at: ball.position, count: 40, colors: ['#ffd35a', '#fff3b0', '#ff9bc0', '#9fe8ff'], speed: 2.6, up: 4, gravity: 5, drag: 1.4, life: [0.7, 1.3], size: [0.16, 0.32], shape: 'star', glow: 1.7 });
             await animate(0.3, t => ball.scale.setScalar(1.3 + Math.sin(t * Math.PI) * 0.3));
             await ui.say([
               `Gotcha! ${c.name} was caught!`,
@@ -203,12 +226,15 @@ export function createBattle() {
             return finish('caught');
           }
           foe.visible = true;
+          shake = isCalm() ? 0 : 0.7;
+          fx.burst({ at: CHEST, count: 24, colors: ['#ffffff', '#c9d6df'], speed: 3, up: 1.6, gravity: 3, drag: 2, life: [0.3, 0.6], size: [0.16, 0.3] });
           await animate(0.25, t => foe.scale.setScalar(1.45 * t + 0.001));
           ball.visible = false;
           await ui.say(`Merge conflict! ${c.name} broke free!`);
         }
         await ui.page(`${c.name} used ${c.move}!`, { hold: true });
         await animate(0.4, t => { foe.position.x = HOME.x - Math.sin(t * Math.PI) * 0.8; foe.position.z = HOME.z + Math.sin(t * Math.PI) * 0.8; });
+        shake = isCalm() ? 0 : 0.5;
         await ui.say('Tiago took notes. It was very educational.');
       }
     },

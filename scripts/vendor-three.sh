@@ -8,7 +8,7 @@
 set -euo pipefail
 
 VERSION="${1:-0.188.0}"
-EXPORTS="AdditiveBlending, Box3, BoxGeometry, BufferGeometry, CanvasTexture,
+EXPORTS="AdditiveBlending, Box3, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture,
   Color, ConeGeometry, CylinderGeometry, DataTexture, DirectionalLight,
   DoubleSide, Float32BufferAttribute, Fog, Group, HalfFloatType,
   HemisphereLight, InstancedMesh, LinearFilter, Mesh, MeshBasicMaterial,

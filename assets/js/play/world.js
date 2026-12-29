@@ -246,7 +246,7 @@ export function createWorld(cv) {
   const trees = { pine: [], stonepine: [], oak: [] }, tufts = [], bushes = [], rocks = [], petals = { '#ffffff': [], '#ffd84d': [], '#ff8fb0': [] };
   const spanZone = y => list.find(c => y >= c.r0 && y < c.route + c.routeLen) || list[y < 7 ? 0 : list.length - 1];
   const inRiver = (y, pad) => list.some(c => c.water && y >= c.water[0] - pad && y <= c.water[1] + pad);
-  const firstRiver = list.findIndex(z => z.river);
+  const firstRiver = list.findIndex(z => z.river), stands = items.flatMap(i => i.stands);
   for (let y = -6; y < H + 8; y++) {
     const south = firstRiver >= list.indexOf(spanZone(y));
     for (let x = -14; x < W + 14; x++) {
@@ -265,6 +265,8 @@ export function createWorld(cv) {
       if ((outer && (deep ? x % 2 === 0 && y % 2 === 0 : (x + y) % 2 === 0)) || edge) {
         const roll = rand(), kind = south ? (roll < 0.5 ? 'stonepine' : roll < 0.72 ? 'oak' : 'pine') : roll < 0.62 ? 'pine' : 'oak';
         const size = (deep ? 1.25 : 0.95) + rand() * 0.45, px = x + (rand() - 0.5) * 0.4, py = y + (rand() - 0.5) * 0.4;
+        // Nothing tall between a talking spot and the dialogue camera
+        if (stands.some(([sx, sy]) => Math.abs(px - sx) < 2.9 && py < sy + 0.5 && py > sy - 6)) { bushes.push([px, py, size * 0.75, rand() * 6]); continue; }
         trees[kind].push([px, py, size, rand() * 6]);
         shade.push([px, py, 1.25 * size, 1.1 * size, 0.42]);
         if (on) block(x, y);
@@ -356,7 +358,15 @@ export function createWorld(cv) {
     spawn: [17, home.r0 + 3],
     itemAt: (x, y) => items.find(({ area: [a, b, c, d] }) => x >= a && x <= b && y >= c && y <= d),
     chapterAt: y => spanZone(y),
-    tick(time, calm) {
+    chimney: new T.Vector3(12 + 1.6, 4.1, -(home.r0 + 8.5) - 0.55),
+    tick(time, calm, hero, ease) {
+      npcs.forEach((n, i) => {
+        // Look up at whoever comes close, otherwise glance about
+        const dx = hero.x - n.position.x, dz = hero.z - n.position.z, near = dx * dx + dz * dz < 14;
+        const want = near ? Math.atan2(dx, dz) : calm ? 0 : Math.sin(time * 0.35 + i * 2) * 0.7;
+        n.rotation.y += Math.atan2(Math.sin(want - n.rotation.y), Math.cos(want - n.rotation.y)) * ease * 0.45;
+        if (!calm) n.userData.idle(time, i * 1.3);
+      });
       poolMat.opacity = Math.max(0, U.night.value - 0.45) * 1.5;
       for (const s of spinners) if (!calm) s.rotation.y = time * 0.9;
       for (const s of spots) {

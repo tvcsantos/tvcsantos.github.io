@@ -16,7 +16,7 @@ export const FOLK = [
 
 export function person(p) {
   const root = new T.Group();
-  const b = new Build({ ao: false }), dark = '#1c1a22';
+  const b = new Build({ ao: false }), look = new Build({ ao: false }), dark = '#1c1a22';
   // Body
   b.box(0.46, 0.44, 0.34, p.top, 0, 0.3, 0, { r: 0.14, seg: 3 });
   b.box(0.45, 0.09, 0.335, p.hem || p.legs, 0, 0.3, 0, { r: 0.04, seg: 2 });
@@ -26,9 +26,9 @@ export function person(p) {
   b.box(0.6, 0.54, 0.54, p.skin, 0, 0.78, 0, { r: 0.23, seg: 4 });
   for (const s of [-1, 1]) {
     b.ball(0.075, p.skin, s * 0.3, 1.03, -0.01, { sx: 0.55 });
-    b.ball(0.05, '#ffffff', s * 0.13, 1.05, 0.252, { sy: 1.35, sz: 0.35 });
-    b.ball(0.043, dark, s * 0.128, 1.045, 0.262, { sy: 1.45, sz: 0.35 });
-    b.ball(0.014, '#ffffff', s * 0.128 + 0.014, 1.075, 0.277);
+    look.ball(0.05, '#ffffff', s * 0.13, 0.005, 0.252, { sy: 1.35, sz: 0.35 });
+    look.ball(0.043, dark, s * 0.128, 0, 0.262, { sy: 1.45, sz: 0.35 });
+    look.ball(0.014, '#ffffff', s * 0.128 + 0.014, 0.03, 0.277);
     b.box(0.11, 0.026, 0.03, p.hair, s * 0.135, 1.14, 0.255, { z: -s * 0.12, r: 0.01 });
     b.ball(0.045, '#f0957f', s * 0.2, 0.955, 0.225, { sz: 0.3, sy: 0.7 });
   }
@@ -62,7 +62,9 @@ export function person(p) {
     b.box(0.27, 0.17, 0.08, '#e9b64c', 0, 0.35, -0.345, { r: 0.035, seg: 2 });
     for (const s of [-1, 1]) b.box(0.07, 0.36, 0.05, '#345f72', s * 0.145, 0.38, 0.155, { r: 0.02, seg: 2 });
   }
-  const torso = b.group();
+  const torso = b.group(), eyes = look.group();
+  eyes.position.y = 1.045;
+  torso.add(eyes);
   root.add(torso);
 
   const limb = (x, y, draw) => {
@@ -88,9 +90,19 @@ export function person(p) {
   root.userData.walk = (phase, amount) => {
     const s = Math.sin(phase) * 0.8 * amount;
     legs[0].rotation.x = s; legs[1].rotation.x = -s;
-    arms[0].rotation.x = -s; arms[1].rotation.x = s;
+    arms[0].rotation.set(-s, 0, 0); arms[1].rotation.set(s, 0, 0);
     torso.position.y = Math.abs(Math.cos(phase)) * 0.045 * amount;
     torso.rotation.z = Math.sin(phase) * 0.03 * amount;
+  };
+  // Breathing and blinking; `seed` keeps people out of step with each other
+  root.userData.idle = (t, seed = 0) => {
+    torso.scale.y = 1 + Math.sin(t * 2.1 + seed) * 0.012;
+    eyes.scale.y = (t + seed * 1.7) % 3.4 < 0.11 ? 0.12 : 1;
+  };
+  root.userData.cheer = t => {
+    arms[0].rotation.set(-0.25, 0, -2.6 - Math.sin(t * 11) * 0.18);
+    arms[1].rotation.set(-0.25, 0, 2.6 + Math.sin(t * 11) * 0.18);
+    root.position.y = Math.abs(Math.sin(t * 5.5)) * 0.24;
   };
   return root;
 }
@@ -144,12 +156,9 @@ function planter(b, x, y, z, w, seed = 1) {
     if (i % 2) b.ball(0.055, ['#ff6f7d', '#ffd35a', '#ffffff', '#ff9bc0'][rand() * 4 | 0], px, y + 0.31 + rand() * 0.05, z + 0.06 + rand() * 0.06);
   }
 }
-function bush(b, x, z, r = 0.4, color = '#4f9d4a') {
+function bush(b, x, z, r = 0.4) {
   const rand = rng(Math.round(x * 31 + z * 17));
-  for (let i = 0; i < 6; i++) {
-    const a = i * 1.05, d = i ? r * 0.55 : 0;
-    b.ball(r * (0.55 + rand() * 0.25), color, x + Math.cos(a) * d, r * (0.45 + rand() * 0.35), z + Math.sin(a) * d, { to: '#8fcf5f', puff: [x, r * 0.3, z] });
-  }
+  clump(b, rand, x, r * 0.62, z, r, 0.85, 6, '#3f8f42', '#9ad464', { leaves: 60, leaf: r * 0.24 });
 }
 
 const BUILDINGS = {
@@ -317,21 +326,53 @@ export function building(style, name) {
 }
 
 /* ---------- Plants ---------- */
-const clump = (b, rand, cx, cy, cz, R, flat, n, dark, light) => {
-  for (let i = 0; i < n; i++) {
-    const a = i * 2.4, d = i ? R * (0.45 + rand() * 0.3) : 0, up = (rand() - 0.35) * R * 0.5 * flat;
-    b.add(new T.SphereGeometry(R * (0.46 + rand() * 0.18), 12, 9), dark, cx + Math.cos(a) * d, cy + up, cz + Math.sin(a) * d, { sy: flat, to: light, puff: [cx, cy - R * 0.4 * flat, cz] });
+// Loose leaves: little folded quads at the given [x, y, z, nx, ny, nz] points.
+// Phones get fewer, larger leaves.
+const LUSH = window.matchMedia('(pointer: coarse)').matches ? 0.5 : 1;
+function leafCards(points, size, rand, droop = 0) {
+  size /= Math.sqrt(LUSH);
+  const pos = [], nor = [], n = new T.Vector3(), u = new T.Vector3(), v = new T.Vector3(), any = new T.Vector3();
+  for (const [x, y, z, nx, ny, nz] of points) {
+    n.set(nx, ny, nz).normalize();
+    u.crossVectors(n, any.set(rand() - 0.5, rand() - 0.5, rand() - 0.5)).normalize();
+    if (droop) u.set(nx, -droop, nz).normalize();
+    v.crossVectors(n, u).normalize();
+    u.addScaledVector(n, 0.55 + rand() * 0.4).normalize(); // lift the tip off the surface
+    const l = size * (0.75 + rand() * 0.6), w = l * (droop ? 0.13 : 0.27);
+    const at = (a, c) => [x + u.x * a + v.x * c, y + u.y * a + v.y * c, z + u.z * a + v.z * c];
+    const base = at(0, 0), tip = at(l, 0), left = at(l * 0.38, w), right = at(l * 0.38, -w);
+    pos.push(...base, ...right, ...tip, ...base, ...tip, ...left);
+    for (let k = 0; k < 6; k++) nor.push(n.x, n.y, n.z);
   }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+  return g;
+}
+const clump = (b, rand, cx, cy, cz, R, flat, n, dark, light, { leaves = 34, leaf = 0.2 } = {}) => {
+  leaves = Math.round(leaves * LUSH);
+  const puff = [cx, cy - R * 0.4 * flat, cz], points = [];
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4, d = i ? R * (0.45 + rand() * 0.3) : 0, up = (rand() - 0.35) * R * 0.5 * flat, r = R * (0.42 + rand() * 0.18);
+    const x = cx + Math.cos(a) * d, y = cy + up, z = cz + Math.sin(a) * d;
+    b.add(new T.SphereGeometry(r, 8, 6), dark, x, y, z, { sy: flat, to: light, puff });
+    for (let k = 0; k < leaves; k++) {
+      const h = 1 - 1.7 * (k + 0.5) / leaves, q = Math.sqrt(1 - h * h), t = k * 2.4 + i;
+      const nx = Math.cos(t) * q, nz = Math.sin(t) * q;
+      points.push([x + nx * r * 0.94, y + h * r * flat * 0.94, z + nz * r * 0.94, nx, h, nz]);
+    }
+  }
+  b.add(leafCards(points, leaf, rand), dark, 0, 0, 0, { to: light, puff, vary: 0.3 });
 };
 export function treeGeometry(kind) {
   const b = new Build({ ao: false }), rand = rng(kind.length * 7);
   if (kind === 'stonepine') { // umbrella pine, native to the south bank of the Tagus
     b.cyl(0.09, 0.17, 1.5, '#9a6a4a', 0, 0, 0, 8, { to: '#b98560' });
     for (const s of [-1, 1]) b.cyl(0.04, 0.07, 0.7, '#a87552', s * 0.2, 1.25, 0, 6, { z: -s * 0.7 });
-    clump(b, rand, 0, 1.95, 0, 1.05, 0.5, 11, '#2a6b42', '#79b85c');
+    clump(b, rand, 0, 1.95, 0, 1.05, 0.5, 10, '#2a6b42', '#7fbe60', { leaves: 62, leaf: 0.17 });
   } else if (kind === 'oak') {
     b.cyl(0.12, 0.2, 0.9, '#7f5a40', 0, 0, 0, 8);
-    clump(b, rand, 0, 1.45, 0, 0.95, 0.95, 14, '#35803f', '#93cc60');
+    clump(b, rand, 0, 1.45, 0, 0.95, 0.95, 12, '#2f7a3d', '#9ad464', { leaves: 66, leaf: 0.175 });
   } else {
     b.cyl(0.1, 0.16, 0.5, '#7a5237', 0, 0, 0, 7);
     [[0.86, 0.95, 0.3], [0.68, 0.85, 0.82], [0.48, 0.8, 1.32]].forEach(([r, h, y], t) => {
@@ -342,7 +383,14 @@ export function treeGeometry(kind) {
         p.setXYZ(i, px * f, p.getY(i) - k * k * 0.09 * Math.cos(a * 7 + t * 2) + (k > 0.6 ? -0.03 : 0), pz * f);
       }
       g.computeVertexNormals();
-      b.add(g, '#1f6a47', 0, y + h / 2, 0, { to: ['#3f9a5a', '#4faa60', '#7cc973'][t], y: t });
+      const to = ['#3f9a5a', '#4faa60', '#7cc973'][t], sprigs = [];
+      b.add(g, '#1f6a47', 0, y + h / 2, 0, { to, y: t });
+      const needles = Math.round((300 - t * 65) * LUSH);
+      for (let k = 0; k < needles; k++) { // needles, thickest along the hem
+        const f = Math.sqrt((k + 0.5) / needles), an = k * 2.4;
+        sprigs.push([Math.cos(an) * r * f, y + h * (1 - f), Math.sin(an) * r * f, Math.cos(an), 0.75, Math.sin(an)]);
+      }
+      b.add(leafCards(sprigs, 0.23, rand, 0.7), '#22704a', 0, 0, 0, { to, vary: 0.35 });
     });
   }
   return b.geometry();
@@ -394,7 +442,7 @@ export function rockGeometry() {
 }
 export function bushGeometry() {
   const b = new Build({ ao: false });
-  bush(b, 0, 0, 0.5);
+  clump(b, rng(31), 0, 0.34, 0, 0.52, 0.85, 7, '#357f3c', '#96d062', { leaves: 56, leaf: 0.12 });
   return b.geometry();
 }
 
