@@ -17,6 +17,17 @@ The CV is served in two printable versions, both built from the same data:
 - `/print-full`: two pages, rendered to `/assets/docs/resume-full.pdf`. Not linked anywhere;
   share the URL directly.
 
+## Career quest
+
+`/play` is the CV as a small 3D creature-collecting RPG built with [three.js](https://threejs.org).
+The map, dialogue, badges and creatures are generated from `_data/data.yml`: a new job adds a
+new stop on the road, a new `stack` item adds a creature to catch. The code is plain ES modules
+in [`assets/js/play`](assets/js/play), with no build step. To give a stack item its own creature,
+add an entry to [`creatures.js`](assets/js/play/creatures.js); otherwise it gets a generic one.
+
+three.js is self-hosted as a trimmed bundle; rebuild or upgrade it with
+[`scripts/vendor-three.sh`](scripts/vendor-three.sh).
+
 ## Running locally
 
 Requires the Ruby version in [`.ruby-version`](.ruby-version).
@@ -41,3 +52,7 @@ make pdf       # build, then render both CV PDFs into _site/assets/docs/ (needs 
   [`_data/icons.yml`](_data/icons.yml) (CC BY 4.0).
 - Font: [Roboto](https://github.com/googlefonts/roboto-classic), self-hosted in
   [`assets/fonts`](assets/fonts) (SIL OFL 1.1, see [`LICENSE`](assets/fonts/LICENSE)).
+- Game font: [Fredoka](https://github.com/hafontia/Fredoka-One), self-hosted in
+  [`assets/fonts`](assets/fonts) (SIL OFL 1.1, see [`LICENSE-fredoka`](assets/fonts/LICENSE-fredoka)).
+- 3D engine: [three.js](https://threejs.org) 0.188.0, bundled in [`assets/lib`](assets/lib)
+  (MIT, see [`three.LICENSE`](assets/lib/three.LICENSE)).

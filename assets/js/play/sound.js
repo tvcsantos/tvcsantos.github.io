@@ -1,0 +1,39 @@
+// Tiny square-wave effects; off until the visitor turns them on.
+let ctx = null;
+export const sound = {
+  on: false,
+  set(on) {
+    this.on = on;
+    if (on && !ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (on) ctx.resume();
+  },
+  play(name) {
+    if (!this.on || !ctx) return;
+    const seq = SFX[name];
+    let t = ctx.currentTime;
+    for (const [freq, len] of seq) {
+      if (freq) {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'square';
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.035, t);
+        g.gain.exponentialRampToValueAtTime(0.0005, t + len);
+        o.connect(g).connect(ctx.destination);
+        o.start(t);
+        o.stop(t + len);
+      }
+      t += len * 0.8;
+    }
+  },
+};
+const SFX = {
+  text: [[620, 0.03]],
+  ok: [[880, 0.05], [1175, 0.08]],
+  bump: [[120, 0.08]],
+  wild: [[440, 0.07], [660, 0.07], [440, 0.07], [660, 0.07], [880, 0.07], [660, 0.07], [990, 0.2]],
+  hit: [[200, 0.05], [140, 0.05], [90, 0.1]],
+  throw: [[500, 0.05], [700, 0.05], [950, 0.08]],
+  wobble: [[330, 0.06], [260, 0.08]],
+  win: [[523, 0.11], [659, 0.11], [784, 0.11], [1047, 0.16], [784, 0.1], [1047, 0.36]],
+  zone: [[392, 0.09], [587, 0.16]],
+};
