@@ -27,7 +27,7 @@ To add one:
    and optionally `theme_color` and `font` (a file in the game's `fonts/` to preload).
 2. Put everything else in `assets/games/<game>/`: `main.js` (an ES module), `style.scss` (starting
    with empty front matter) and `cover.jpg` (1200x630, for the list and link previews).
-3. For three.js, import `./lib/three.min.js` as `T` and run
+3. For three.js, import `./lib/three.min.js` (as `T`, or by name) and run
    [`scripts/vendor-three.sh <game>`](scripts/vendor-three.sh) to build a trimmed copy into the
    game's `lib/`. Run it again after using a new three.js class, or to upgrade.
 
@@ -43,6 +43,26 @@ generated from the data: a new job adds a new stop on the road, a new `stack` it
 catch. To give a stack item its own creature, add an entry to
 [`creatures.js`](assets/games/career-quest/creatures.js); otherwise it gets a generic one.
 The music is synthesised from the note lists in [`music.js`](assets/games/career-quest/music.js).
+
+### Super Tiago
+
+A side-scrolling 3D platform game in the spirit of the classic ones, in
+[`assets/games/super-tiago`](assets/games/super-tiago). Characters, art, sounds and music are all
+original and generated in code. The worlds come from the data:
+
+- Degrees are power-ups in the first world.
+- Each job is a world. Its `tags` become `{ }` blocks, and a job with several `roles` gets a
+  promotion halfway through. A new job adds a world.
+- Each project is a stop in the last world. To give one a hands-on exhibit, add it to `EXHIBITS`
+  in [`levels.js`](assets/games/super-tiago/levels.js) and
+  [`exhibits.js`](assets/games/super-tiago/exhibits.js); otherwise it gets a plain one.
+- The main `stack` fills a secret room under the first world. Every world hides three medals, and
+  the current job ends with a boss.
+- Every 50 coins buy a coffee (one size up) or, at full size, a star. A run that skips no world
+  counts towards the visitor's best time.
+
+It plays with a keyboard, touch or a gamepad. Devices that are too slow drop resolution first, then
+the glow and blur. `cover.jpg` is a screenshot of the title.
 
 ## Running locally
 
@@ -72,3 +92,7 @@ make pdf       # build, then render both CV PDFs into _site/assets/docs/ (needs 
   [`fonts`](assets/games/career-quest/fonts) (SIL OFL 1.1, see [`LICENSE`](assets/games/career-quest/fonts/LICENSE)).
 - Career quest 3D engine: [three.js](https://threejs.org) 0.188.0, bundled in
   [`lib`](assets/games/career-quest/lib) (MIT, see [`three.LICENSE`](assets/games/career-quest/lib/three.LICENSE)).
+- Super Tiago font: [Lilita One](https://fonts.google.com/specimen/Lilita+One), self-hosted in
+  [`fonts`](assets/games/super-tiago/fonts) (SIL OFL 1.1, see [`LICENSE`](assets/games/super-tiago/fonts/LICENSE)).
+- Super Tiago 3D engine: [three.js](https://threejs.org) 0.188.0, bundled in
+  [`lib`](assets/games/super-tiago/lib) (MIT, see [`three.LICENSE`](assets/games/super-tiago/lib/three.LICENSE)).
