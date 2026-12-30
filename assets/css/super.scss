@@ -445,7 +445,7 @@ kbd {
     position: relative;
     width: min(420px, 74vw);
     height: 92px;
-    margin: 0 auto 18px;
+    margin: 0 auto 40px;
     &::before {
       content: "";
       position: absolute;
@@ -468,6 +468,16 @@ kbd {
     background: #46427a;
     border-radius: 50%;
     transform: translateX(-50%);
+  }
+  .won {
+    position: absolute;
+    top: 44px;
+    display: flex;
+    gap: 2px;
+    .star {
+      width: 15px;
+      height: 15px;
+    }
   }
   .reached {
     color: var(--ink);
@@ -777,6 +787,26 @@ kbd {
   #touch [data-key="jump"] {
     width: 82px;
     height: 82px;
+  }
+  #end {
+    padding: 12px 20px 16px;
+    h2 {
+      font-size: 30px;
+    }
+    p {
+      margin: 4px 0 8px;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+    .actions {
+      gap: 8px 10px;
+      margin-bottom: 0;
+      a,
+      button {
+        padding: 7px 14px;
+        font-size: 15px;
+      }
+    }
   }
   #title {
     gap: 8px;

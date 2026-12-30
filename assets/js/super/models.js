@@ -24,6 +24,17 @@ const geo = (id, make) => {
   return geos.get(id);
 };
 
+// Two shapes as one, so that instances can share it.
+function join(a, b) {
+  [a, b] = [a, b].map((g) => (g.index ? g.toNonIndexed() : g));
+  for (const [name, old] of Object.entries(a.attributes)) {
+    const all = new Float32Array([...old.array, ...b.attributes[name].array]);
+    a.setAttribute(name, new old.constructor(all, old.itemSize));
+  }
+  a.clearGroups();
+  return a;
+}
+
 export const rbox = (w, h, d, r = 0.08) => geo(`r${w},${h},${d},${r}`, () => new RoundedBoxGeometry(w, h, d, 3, r));
 export const box = (w, h, d) => geo(`b${w},${h},${d}`, () => new BoxGeometry(w, h, d));
 export const ball = (r, n = 20) => geo(`s${r},${n}`, () => new SphereGeometry(r, n, Math.ceil(n * 0.7)));
@@ -31,6 +42,15 @@ export const cyl = (a, b, h, n = 20) => geo(`c${a},${b},${h},${n}`, () => new Cy
 export const cone = (r, h, n = 20) => geo(`k${r},${h},${n}`, () => new ConeGeometry(r, h, n));
 export const pillGeo = (r, l) => geo(`p${r},${l}`, () => new CapsuleGeometry(r, l, 6, 14));
 export const ring = (r, t, arc = Math.PI * 2) => geo(`t${r},${t},${arc}`, () => new TorusGeometry(r, t, 10, 32, arc));
+// A pitched roof with its ridge running left to right.
+export const gable = () => geo('gable', () => {
+  const g = new CylinderGeometry(0.72, 0.72, 1.35, 3);
+  g.rotateY(Math.PI / 6);
+  g.rotateZ(Math.PI / 2);
+  g.rotateX(-Math.PI / 2);
+  g.scale(1, 0.62, 1);
+  return g;
+});
 export const plane = (w, h) => geo(`q${w},${h}`, () => new PlaneGeometry(w, h));
 
 export function mesh(geometry, material, x = 0, y = 0, z = 0, parent = null, shadow = true) {
@@ -431,7 +451,9 @@ export const coinGeo = () => geo('coin', () => {
   const g = new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), 28);
   g.rotateX(Math.PI / 2);
   g.computeVertexNormals();
-  return g;
+  const mark = new RoundedBoxGeometry(0.21, 0.21, 0.17, 2, 0.03);
+  mark.rotateZ(Math.PI / 4);
+  return join(g, mark);
 });
 export const coinMat = () => mat('#ffc629', { roughness: 0.22, metalness: 0.45, emissive: '#ff9d00', emissiveIntensity: 0.32 });
 
@@ -704,8 +726,22 @@ export function castle() {
   mesh(box(1.7, 1.5, 0.12), '#2a2130', 0, 0.75, 2, g, false);
   mesh(ring(0.92, 0.12, Math.PI), blue, 0, 1.5, 2.02, g);
   for (const x of [-0.92, 0.92]) mesh(rbox(0.24, 1.5, 0.24, 0.05), blue, x, 0.75, 2.02, g);
-  for (const x of [-1.9, 1.9]) mesh(rbox(0.6, 1, 0.1, 0.05), mat('#ffd97a', { emissive: '#ffb84a', emissiveIntensity: 0.6 }), x, 2.6, 2, g, false);
-  mesh(rbox(0.7, 1.1, 0.1, 0.05), mat('#ffd97a', { emissive: '#ffb84a', emissiveIntensity: 0.6 }), 0, 5.6, 0.92, g, false);
+  // Lit windows with a frame, bars and a flower box
+  const pane = mat('#ffd97a', { emissive: '#ffb84a', emissiveIntensity: 0.6 });
+  for (const [x, y, z] of [[-1.9, 2.6, 2.02], [1.9, 2.6, 2.02], [0, 5.65, 0.92]]) {
+    mesh(rbox(0.86, 1.26, 0.1, 0.05), blue, x, y, z, g, false);
+    mesh(rbox(0.64, 1.04, 0.1, 0.04), pane, x, y, z + 0.03, g, false);
+    mesh(box(0.07, 1.04, 0.06), blue, x, y, z + 0.07, g, false);
+    mesh(box(0.64, 0.07, 0.06), blue, x, y + 0.1, z + 0.07, g, false);
+    mesh(rbox(0.98, 0.2, 0.26, 0.05), '#a8693c', x, y - 0.7, z + 0.12, g);
+    for (let i = 0; i < 4; i++) mesh(ball(0.12, 10), i % 2 ? CORAL : '#5dc052', x - 0.33 + i * 0.22, y - 0.55, z + 0.15, g, false);
+  }
+  // Slits in the front towers and a band of tiles along the wall
+  for (const x of [-3, 3]) for (const y of [1.7, 3.6]) mesh(rbox(0.2, 0.62, 0.12, 0.05), '#4a3a4a', x, y, 2.28, g, false);
+  for (let i = 0; i < 12; i++) {
+    const x = -2.03 + (i % 6) * 0.2 + (i > 5 ? 3.06 : 0);
+    mesh(rbox(0.17, 0.17, 0.05, 0.02), i % 2 ? '#f2b63c' : blue, x, 1.2, 2.02, g, false);
+  }
   return { root: g, pennants };
 }
 

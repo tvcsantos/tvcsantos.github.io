@@ -6,7 +6,7 @@ import {
   air, bridge, butterfly, flock, paperPlane, rainbow, sailboat, shaft, traffic, tufts, waterfall, windmill,
 } from './nature.js';
 import {
-  ball, box, campus, castle, cone, crystal, cyl, halo, lamp, mat, mesh, plane, rbox, scatter, tree,
+  ball, box, campus, castle, cone, crystal, cyl, gable, halo, lamp, mat, mesh, plane, rbox, scatter, tree,
 } from './models.js';
 
 export const THEMES = {
@@ -67,9 +67,12 @@ function clouds(group, rnd, width, tint = '#ffffff', y = [7, 17]) {
   return scatter(ball(1, 18), mat(tint, { roughness: 1, emissive: tint, emissiveIntensity: 0.22 }), puffs, group, false);
 }
 
-function hills(group, rnd, width, tones, leaves) {
+function hills(group, rnd, width, tones, leaves, village) {
   const crowns = [];
   const trunks = [];
+  const homes = [];
+  const roofs = [];
+  const panes = [];
   tones.forEach(([a, b], row) => {
     const list = [];
     const z = -13 - row * 15;
@@ -86,6 +89,21 @@ function hills(group, rnd, width, tones, leaves) {
         trunks.push({ p: [at[0], at[1] + k * 0.4, at[2]], s: k });
         crowns.push({ p: [at[0], at[1] + k * 1.5, at[2]], s: [k * 0.85, k, k * 0.85], c: pick(rnd, leaves[row]) });
       }
+      // A hamlet near the top of some, where the slope is gentle
+      const count = row < 2 && rnd() < village.often ? 2 + Math.floor(rnd() * 3) : 0;
+      const first = (rnd() - 0.5) * 0.7;
+      for (let i = 0; i < count; i++) {
+        const [u, v] = [first + (i - (count - 1) / 2) * 0.62, 1.06 + (i % 2) * 0.13 + rnd() * 0.04];
+        const at = [p[0] + Math.sin(u) * Math.cos(v) * s[0], p[1] + Math.sin(v) * s[1], p[2] + Math.cos(u) * Math.cos(v) * s[2]];
+        const [w, h] = [0.95 + rnd() * 0.35, 0.8 + rnd() * 0.35];
+        homes.push({ p: [at[0], at[1] + h / 2 - 0.35, at[2]], s: [w, h + 0.7, 0.9], c: pick(rnd, village.walls) });
+        roofs.push({ p: [at[0], at[1] + h + 0.27, at[2]], s: [w * 0.82, 1, 0.8], c: pick(rnd, village.roofs) });
+        for (const dx of [-0.42, 0, 0.42]) {
+          const lean = Math.sin(u) * dx * w; // follow the slope down, away from the top
+          crowns.push({ p: [at[0] + dx * w, at[1] - 0.12 - lean * 1.1, at[2] + 0.52], s: 0.26 + rnd() * 0.1, c: pick(rnd, leaves[row]) });
+        }
+        for (const dx of [-0.24, 0.24]) panes.push({ p: [at[0] + dx * w, at[1] + h * 0.55, at[2] + 0.46], s: [0.2, 0.28, 0.04], c: village.pane });
+      }
     }
     const m = new MeshStandardMaterial({ map: tex.stripes(a, b), roughness: 0.95 });
     m.map.repeat.set(3, 1);
@@ -93,6 +111,9 @@ function hills(group, rnd, width, tones, leaves) {
   });
   scatter(cyl(0.16, 0.22, 1.4, 6), '#7d5a44', trunks, group, false);
   scatter(ball(1, 12), mat('#ffffff', { roughness: 0.9 }), crowns, group, false);
+  scatter(box(1, 1, 1), mat('#ffffff', { roughness: 0.9 }), homes, group, false);
+  scatter(gable(), mat('#ffffff', { roughness: 0.8 }), roofs, group, false);
+  scatter(box(1, 1, 1), mat('#ffffff', { roughness: 0.4 }), panes, group, false);
 }
 
 // Spots on solid ground, away from anything the player needs to see.
@@ -169,7 +190,8 @@ function lawn(group, level, rnd, theme) {
 
 const scenery = {
   grass(group, level, rnd, live) {
-    hills(group, rnd, level.width, [['#2f9d7c', '#39aa88'], ['#5cb9a4', '#69c4af'], ['#93d3cb', '#a0dbd3']], [['#1f8566', '#27946f', '#48ad6a'], ['#4aa78f', '#58b59b']]);
+    hills(group, rnd, level.width, [['#2f9d7c', '#39aa88'], ['#5cb9a4', '#69c4af'], ['#93d3cb', '#a0dbd3']], [['#1f8566', '#27946f', '#48ad6a'], ['#4aa78f', '#58b59b']],
+      { often: 0.4, walls: ['#fff8ea', '#ffeccb', '#f6f4ff'], roofs: ['#e2603f', '#d9704a'], pane: '#3f7fae' });
     clouds(group, rnd, level.width);
     greenery(group, level, rnd, live, ['round', 'round', 'pine'], ['#ff6f61', '#ffffff', '#ffd23f', '#b48cff']);
     const b = bridge(96);
@@ -178,7 +200,7 @@ const scenery = {
     group.add(b);
     boats(group, live, level, rnd);
     for (let i = 0; i < 3; i++) live.push(flock(group, 25 + i * 45, 9 + rnd() * 3, -14 - rnd() * 8, 5, '#ffffff', rnd));
-    for (const [x, y, z] of spots(level, rnd, 11, [0.2, 0.9])) live.push(butterfly(group, x, y, z, pick(rnd, ['#ff8a3d', '#ffffff', '#7ab8ff', '#ffd23f']), rnd() * 9));
+    for (const [x, y, z] of spots(level, rnd, 11, [-1.5, -1.1])) live.push(butterfly(group, x, y, z, pick(rnd, ['#ff8a3d', '#ffffff', '#7ab8ff', '#ffd23f']), rnd() * 9));
   },
 
   cave(group, level, rnd, live) {
@@ -297,7 +319,8 @@ const scenery = {
   },
 
   garden(group, level, rnd, live) {
-    hills(group, rnd, level.width, [['#e58f6a', '#ec9d79'], ['#f0b48f', '#f5c09e'], ['#f5cdbb', '#f9d8c9']], [['#c9704f', '#d98a52', '#8fae5a'], ['#e0987a', '#d9a878']]);
+    hills(group, rnd, level.width, [['#e58f6a', '#ec9d79'], ['#f0b48f', '#f5c09e'], ['#f5cdbb', '#f9d8c9']], [['#c9704f', '#d98a52', '#8fae5a'], ['#e0987a', '#d9a878']],
+      { often: 0.75, walls: ['#fffaf0', '#fffaf0', '#ffe9c4', '#dcecff'], roofs: ['#c9482f', '#d95f3c'], pane: '#2f62c9' });
     clouds(group, rnd, level.width, '#fff4ee');
     greenery(group, level, rnd, live, ['blossom', 'blossom', 'round'], ['#ff8fab', '#ffffff', '#ffd23f', '#6f8cff']);
     boats(group, live, level, rnd);

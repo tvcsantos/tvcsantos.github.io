@@ -33,12 +33,18 @@ function roundRect(c, x, y, w, h, r) {
 
 /* ---------- Blocks ---------- */
 
-export const block = (glyph, face, edge, ink = '#fff', shade = 'rgba(90,40,0,.55)') => once(`block:${glyph}:${face}`, () =>
+export const block = (glyph, face, edge, ink = '#fff', shade = '#8a3f06') => once(`block:${glyph}:${face}`, () =>
   texture(256, 256, (c, w) => {
     c.fillStyle = edge;
     c.fillRect(0, 0, w, w);
     c.fillStyle = face;
     roundRect(c, 18, 18, w - 36, w - 36, 30);
+    c.fill();
+    const light = c.createLinearGradient(0, 18, 0, w - 18);
+    light.addColorStop(0, 'rgba(255,255,255,.34)');
+    light.addColorStop(0.4, 'rgba(255,255,255,0)');
+    light.addColorStop(1, 'rgba(120,50,0,.2)');
+    c.fillStyle = light;
     c.fill();
     c.fillStyle = edge;
     for (const [x, y] of [[46, 46], [w - 46, 46], [46, w - 46], [w - 46, w - 46]]) {
@@ -52,10 +58,13 @@ export const block = (glyph, face, edge, ink = '#fff', shade = 'rgba(90,40,0,.55
     c.font = `${size}px ${FONT}`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillStyle = shade;
-    c.fillText(glyph, w / 2 + 7, w / 2 + 15);
+    c.lineJoin = 'round';
+    c.lineWidth = glyph.length > 1 ? 13 : 20;
+    c.strokeStyle = c.fillStyle = shade;
+    c.strokeText(glyph, w / 2, w / 2 + 11);
+    c.fillText(glyph, w / 2, w / 2 + 11);
     c.fillStyle = ink;
-    c.fillText(glyph, w / 2, w / 2 + 7);
+    c.fillText(glyph, w / 2, w / 2 + 5);
   }));
 
 export const brick = (face, mortar) => once(`brick:${face}`, () => texture(256, 256, (c, w) => {

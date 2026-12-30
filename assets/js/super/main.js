@@ -34,7 +34,7 @@ function load() {
 }
 function save() {
   const { index, sim, time } = game;
-  const state = { index, power: sim.hero.power, coins: game.coins + sim.count, time, found: [...found], medals: [...medals] };
+  const state = { index, power: sim.hero.power, coins: game.coins + sim.count, time, whole: game.whole, found: [...found], medals: [...medals] };
   try { localStorage.setItem(SAVE, JSON.stringify(state)); } catch { /* private mode */ }
 }
 function forget() {
@@ -45,6 +45,8 @@ function forget() {
 
 export const game = {
   sim: null, view: null, index: 0, coins: 0, time: 0, parent: null, mode: 'title', busy: false, freeze: 0,
+  treats: 0, // rewards given so far, one per 50 coins
+  whole: true, // no world skipped, so the time counts as a record
 };
 
 /* ---------- Input ---------- */
@@ -86,26 +88,54 @@ addEventListener('keydown', (e) => {
     if (!$('start').disabled) start();
   }
 });
-addEventListener('keyup', (e) => { if (KEYS[e.code]) release(KEYS[e.code], e.code); });
+addEventListener('keyup', (e) => {
+  if (KEYS[e.code]) release(KEYS[e.code], e.code);
+  // macOS does not report keys that are let go while Cmd is down.
+  if (e.key === 'Meta') releaseAll();
+});
 addEventListener('blur', releaseAll);
 
-for (const b of $('touch').children) {
-  const action = b.dataset.key;
-  b.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
+// Which button each finger is on. A thumb can slide between left and right.
+const fingers = new Map();
+function hold(id, b) {
+  const was = fingers.get(id);
+  if (was === b) return;
+  if (was) {
+    fingers.delete(id);
+    release(was.dataset.key, `t${id}`);
+    if (![...fingers.values()].includes(was)) was.classList.remove('held');
+  }
+  if (b) {
+    fingers.set(id, b);
     b.classList.add('held');
-    press(action, `t${e.pointerId}`);
-  });
-  const up = (e) => { b.classList.remove('held'); release(action, `t${e.pointerId}`); };
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, up);
-  b.addEventListener('contextmenu', (e) => e.preventDefault());
+    press(b.dataset.key, `t${id}`);
+  }
 }
+const steers = (b) => ['left', 'right'].includes(b?.dataset.key);
+$('touch').addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  e.preventDefault();
+  hold(e.pointerId, b);
+});
+$('touch').addEventListener('pointermove', (e) => {
+  if (!steers(fingers.get(e.pointerId))) return;
+  const b = document.elementFromPoint(e.clientX, e.clientY)?.closest('#touch button');
+  if (steers(b)) hold(e.pointerId, b);
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(type, (e) => hold(e.pointerId));
+$('touch').addEventListener('contextmenu', (e) => e.preventDefault());
 
 let padJump = false;
 let padMenu = false;
+let padStep = 0;
 function readPad() {
   const pad = [...(navigator.getGamepads?.() || [])].find((p) => p?.connected);
-  if (!pad) return;
+  if (!pad) {
+    // Unplugged, perhaps in the middle of a run.
+    for (const k in held) release(k, 'pad');
+    return;
+  }
   // Start pauses and resumes; the second face button also closes the menu.
   const menu = pad.buttons[9]?.pressed || ($('menu').open && pad.buttons[1]?.pressed);
   if (menu && !padMenu) {
@@ -114,11 +144,22 @@ function readPad() {
     else openMenu();
   }
   padMenu = menu;
-  if ($('menu').open) {
+  const x = pad.axes[0] || 0;
+  const panel = $('menu').open ? $('menu') : game.mode === 'end' && !$('end').hidden && $('end');
+  if (panel) {
+    const y = pad.axes[1] || 0;
+    const back = x < -0.6 || y < -0.6 || pad.buttons[12]?.pressed || pad.buttons[14]?.pressed;
+    const on = x > 0.6 || y > 0.6 || pad.buttons[13]?.pressed || pad.buttons[15]?.pressed;
+    const step = on - back;
+    const items = [...panel.querySelectorAll('button, a[href]')];
+    const at = items.indexOf(document.activeElement);
+    if (step && step !== padStep) items.at((Math.max(at, step < 0 ? 0 : -1) + step) % items.length).focus({ focusVisible: true });
+    padStep = step;
+    if (pad.buttons[0]?.pressed && !padJump) items[at]?.click();
     padJump = true; // so that a button held while closing does not jump
+    if (!pad.buttons[0]?.pressed && !pad.buttons[1]?.pressed) padJump = false;
     return;
   }
-  const x = pad.axes[0] || 0;
   const on = {
     left: x < -0.35 || pad.buttons[14]?.pressed,
     right: x > 0.35 || pad.buttons[15]?.pressed,
@@ -256,6 +297,12 @@ function intro(level) {
     worlds.forEach((w, i) => {
       const n = el('span', i <= level.number - 1 ? 'node reached' : 'node', String(w.number));
       n.style.left = at(i);
+      const won = [0, 1, 2].filter((k) => medals.has(`${w.number}:${k}`)).length;
+      if (won) {
+        const row = el('span', 'won', '');
+        row.append(...Array.from({ length: won }, () => el('i', 'star', '')));
+        n.append(row);
+      }
       map.append(n);
     });
     const face = el('span', 'face', '');
@@ -286,7 +333,6 @@ function enter(sim) {
 async function change(level, make) {
   if (game.busy) return;
   game.busy = true;
-  releaseAll();
   $('end').hidden = true;
   document.body.classList.remove('on-end');
   await iris(false);
@@ -323,16 +369,46 @@ async function outOfSecret() {
   const { parent, sim } = game;
   if (game.busy) return;
   game.busy = true;
-  releaseAll();
   await iris(false);
   game.coins += sim.count;
   parent.hero.power = sim.hero.power;
   game.parent = null;
   parent.comeUp();
   enter(parent);
+  save();
   await iris(true);
   game.busy = false;
 }
+
+// Every 50 coins buy something: a coffee, or a star for someone fully grown.
+const PRICE = 50;
+function treat(sim) {
+  const due = Math.floor((game.coins + sim.count) / PRICE);
+  if (due <= game.treats || sim.state !== 'play') return;
+  game.treats = due;
+  game.bought = `${due * PRICE} coins buy `;
+  sim.gain(sim.hero.power < 2 ? 'coffee' : 'star');
+}
+
+const BEST = 'super-best';
+function record(seconds) {
+  let best = NaN;
+  try { best = Number(localStorage.getItem(BEST) || NaN); } catch { /* private mode */ }
+  if (!game.whole) return best ? `, best ${minutes(best)}` : '';
+  if (best <= seconds) return `, best ${minutes(best)}`;
+  try { localStorage.setItem(BEST, String(seconds)); } catch { /* private mode */ }
+  return best ? ', a new best' : '';
+}
+const minutes = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+
+// A knock you can feel, on phones and gamepads that have it.
+function buzz(ms, strength = 0.5) {
+  if (calm) return;
+  if (touch) navigator.vibrate?.(ms);
+  const pad = [...(navigator.getGamepads?.() || [])].find((p) => p?.connected);
+  pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms * 2, strongMagnitude: strength, weakMagnitude: strength })?.catch?.(() => {});
+}
+const KNOCKS = { pound: [30, 0.6], slam: [35, 0.6], hurt: [70, 0.8], die: [120, 0.9], wound: [50, 0.8], bossDown: [160, 1], squash: [12, 0.3], medal: [25, 0.3] };
 
 const POWER = {
   degree: () => 'Bigger with a BSc. You can take a hit now',
@@ -343,6 +419,7 @@ const POWER = {
 
 async function onEvent(e, sim) {
   if (sim !== game.sim) return;
+  if (KNOCKS[e.type]) buzz(...KNOCKS[e.type]);
   if (e.type === 'coin' || e.type === 'blockCoin' || e.type === 'cartridge') bump($('coins').parentNode);
   if (e.type === 'skill') {
     found.add(e.label);
@@ -350,7 +427,8 @@ async function onEvent(e, sim) {
     save();
   }
   if (e.type === 'gain') {
-    toast(POWER[e.item](e), 3200);
+    toast(game.bought ? `${game.bought}${e.item === 'star' ? 'a star. Run!' : 'a coffee. One size up'}` : POWER[e.item](e), 3200);
+    game.bought = '';
     game.freeze = 0.22;
   }
   if (e.type === 'squash') game.freeze = 0.045;
@@ -384,11 +462,11 @@ async function onEvent(e, sim) {
   if (e.type === 'finish') {
     audio.play('finish');
     await wait(1100);
-    if (sim !== game.sim) return;
+    if (sim !== game.sim || game.busy) return; // left through the menu
     game.mode = 'end';
     document.body.classList.add('on-end');
     const t = Math.round(game.time);
-    $('score').textContent = `${game.coins + sim.count} coins, ${found.size} of ${allSkills.length} skills, ${medals.size} of ${medalTotal} medals, ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+    $('score').textContent = `${game.coins + sim.count} coins, ${found.size} of ${allSkills.length} skills, ${medals.size} of ${medalTotal} medals. Time ${minutes(t)}${record(t)}`;
     $('praise').hidden = found.size < allSkills.length || medals.size < medalTotal;
     showCard(null);
     $('end').hidden = false;
@@ -424,6 +502,7 @@ function openMenu() {
     if (i === game.index) b.setAttribute('aria-current', 'true');
     b.addEventListener('click', () => {
       $('menu').close();
+      if (i !== game.index) game.whole = false;
       // Skipping ahead should not mean arriving without the double jump.
       goTo(i, i ? 2 : 0);
     });
@@ -463,7 +542,7 @@ function start(fresh) {
   if (saved && fresh !== true) {
     saved.found.forEach((s) => allSkills.includes(s) && found.add(s));
     saved.medals.forEach((m) => medals.add(m));
-    Object.assign(game, { coins: saved.coins, time: saved.time });
+    Object.assign(game, { coins: saved.coins, time: saved.time, whole: saved.whole === true, treats: Math.floor(saved.coins / PRICE) });
     if (saved.index) {
       mapAt = saved.index;
       goTo(saved.index, saved.power);
@@ -477,7 +556,7 @@ $('fresh').addEventListener('click', () => start(true));
 
 $('again').addEventListener('click', () => {
   forget();
-  game.time = 0;
+  Object.assign(game, { time: 0, treats: 0, whole: true });
   mapAt = 0;
   game.coins = -game.sim.count;
   goTo(0, 0);
@@ -493,13 +572,19 @@ let clock = 0;
 export function frame(dt) {
   clock += dt;
   const { sim, view } = game;
-  const input = game.mode === 'play' && !game.busy
+  const playing = game.mode === 'play' && !game.busy;
+  if (!playing) pressed = ducked = false;
+  const input = playing
     ? { left: held.left.size > 0, right: held.right.size > 0, jump: held.jump.size > 0, run: held.run.size > 0, jumpPressed: pressed, downPressed: ducked }
     : still;
-  pressed = ducked = false;
   if (game.mode === 'play') game.time += dt;
+  // A jump pressed during a short freeze counts as soon as it ends.
   if (game.freeze > 0) game.freeze -= dt;
-  else sim.step(dt, input);
+  else {
+    sim.step(dt, input);
+    pressed = ducked = false;
+    if (playing) treat(sim);
+  }
   view.update(sim, dt, clock);
   if (game.mode !== 'title') hud();
 }
@@ -523,8 +608,9 @@ let counted = 0;
 let before = null;
 function adapt(raw) {
   if (settled || game.busy || game.mode !== 'play') return;
-  spent += raw;
-  if (++counted < 120) return;
+  // A trial is short, and skips the hiccup of the change itself.
+  if (++counted > 0) spent += raw;
+  if (counted < (before ? 45 : 120)) return;
   const average = spent / counted;
   spent = counted = 0;
   const { view } = game;
@@ -534,6 +620,7 @@ function adapt(raw) {
     view.setRatio(before.ratio);
   } else if (average > 0.022 && !view.plain) {
     before = { average, ratio: view.ratio, plain: view.plain };
+    counted = -8;
     if (view.ratio > 1) view.setRatio(Math.max(1, view.ratio - 0.4));
     else view.plain = true;
   } else before = null;

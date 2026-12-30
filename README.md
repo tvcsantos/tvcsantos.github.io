@@ -31,6 +31,8 @@ generated in code. The worlds come from `_data/data.yml`:
   otherwise it gets a plain one.
 - The main `stack` fills a secret room under the first world. Every world hides three medals, and
   the current job ends with a boss.
+- Every 50 coins buy a coffee (one size up) or, at full size, a star. A run that skips no world
+  counts towards the visitor's best time.
 
 Progress is kept in the visitor's own browser (`localStorage`). The picture used in link previews is
 a screenshot of the title, [`super.jpg`](assets/images/super.jpg).

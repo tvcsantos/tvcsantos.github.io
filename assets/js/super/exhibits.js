@@ -26,6 +26,12 @@ const make = {
     const x = d.x;
     mesh(rbox(3, 2.4, 3.2, 0.1), '#fdf5e6', x + 1.5, 1.2, -0.5, g);
     mesh(rbox(3.3, 0.24, 3.5, 0.08), '#e2603f', x + 1.5, 2.29, -0.5, g);
+    // The front: a roller door, a lamp over it, and a tiled skirting
+    mesh(rbox(2.06, 1.66, 0.08, 0.05), '#e8dcc4', x + 1.5, 0.83, 1.09, g, false);
+    for (let i = 0; i < 6; i++) mesh(rbox(1.84, 0.21, 0.07, 0.03), '#2f8f9b', x + 1.5, 0.15 + i * 0.255, 1.13, g, false);
+    mesh(rbox(0.36, 0.07, 0.09, 0.03), '#dfe4ee', x + 1.5, 0.3, 1.17, g, false);
+    mesh(ball(0.1, 14), mat('#fff3c4', { emissive: '#ffd36a', emissiveIntensity: 0.9 }), x + 1.5, 1.86, 1.16, g, false);
+    for (const s of [0.24, 2.76]) mesh(rbox(0.4, 0.36, 0.06, 0.03), '#2f62c9', x + s, 0.2, 1.1, g, false);
     mesh(rbox(0.5, 0.36, 0.7, 0.08), '#1c7a85', x - 0.2, 0.75, 0, g);
     for (const z of [-0.17, 0.17]) mesh(cyl(0.12, 0.12, 0.14, 18), mat('#dfe4ee', { metalness: 0.6, roughness: 0.3 }), x - 0.48, 0.75, z, g, false).rotation.z = Math.PI / 2;
     mesh(rbox(3.1, 1.15, 0.3, 0.12), '#2a2f45', x - 3.4, 4.9, -1.5, g);

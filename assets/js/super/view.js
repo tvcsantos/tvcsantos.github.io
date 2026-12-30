@@ -43,8 +43,11 @@ export class View {
     this.ratio = Math.min(window.devicePixelRatio || 1, small ? 1.75 : 2);
 
     const scene = this.scene = new Scene();
-    const pm = new PMREMGenerator(r);
-    scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    const surroundings = () => { scene.environment = new PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; };
+    surroundings();
+    // Phones may drop the graphics of a page in the background. three.js puts
+    // back everything except what was rendered once, like this.
+    canvas.addEventListener('webglcontextrestored', surroundings);
     scene.environmentIntensity = 0.32;
     scene.fog = new Fog('#fff', 40, 140);
 
@@ -248,8 +251,12 @@ export class View {
 
   buildBlocks(sim, theme, group) {
     const tiles = [...sim.tiles.values()];
-    const gold = new MeshStandardMaterial({ map: tex.block('?', '#ffb92e', '#e58a12'), roughness: 0.35, emissive: '#ff9500' });
-    const code = new MeshStandardMaterial({ map: tex.block('{ }', '#ffb92e', '#e58a12'), roughness: 0.35, emissive: '#ff9500' });
+    const lit = (glyph, face, edge) => {
+      const map = tex.block(glyph, face, edge);
+      return new MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffffff', roughness: 0.4 });
+    };
+    const gold = lit('?', '#ffb21c', '#d9780c');
+    const code = lit('{  }', '#ffb21c', '#d9780c');
     this.pulse = [gold, code];
     const kinds = {
       coin: gold,
@@ -388,7 +395,9 @@ export class View {
     this.enemies = sim.enemies.map((e) => {
       const m = e.kind === 'crusher' ? monolith() : bug(e.pair ? 'alias' : e.kind, theme.bug);
       group.add(m.root);
-      return { e, m, gone: e.alive ? 0 : 9 };
+      // One light per hit the boss can still take.
+      const pips = e.kind !== 'boss' ? null : [0, 1, 2].map(() => mesh(ball(0.17, 16), mat('#ff5a4a', { emissive: '#ff3b2a', emissiveIntensity: 0.7, roughness: 0.3 }), 0, 0, 0, group, false));
+      return { e, m, pips, gone: e.alive ? 0 : 9 };
     });
     // A dashed line between two bugs that are really one.
     this.links = [];
@@ -440,6 +449,8 @@ export class View {
     sim.events.length = 0;
 
     this.hero.update(sim.hero, this.title ? 'title' : sim.state, dt, time);
+    // Well inside the exit pipe, nothing of him may poke through its side.
+    if (sim.state === 'pipe' && sim.hero.y < 1 && sim.hero.x > sim.level.exit + 0.7) this.hero.root.visible = false;
     this.blocksFrame(sim);
     this.solidsFrame(sim, dt, time);
     this.thingsFrame(sim, dt, time);
@@ -594,6 +605,10 @@ export class View {
       if (!v.e.alive) v.gone += v.e.kind === 'boss' ? 1 : dt;
       v.m.root.visible = near && v.gone < 0.45;
       if (v.m.root.visible) v.m.update(v.e, dt, time);
+      v.pips?.forEach((q, i) => {
+        q.visible = v.e.alive && near && v.e.mode !== 'idle' && i < v.e.hp;
+        q.position.set(v.e.x + (i - (v.e.hp - 1) / 2) * 0.55, v.e.y + v.e.h + 1.05 + Math.sin(time * 4 + i) * 0.06, 0);
+      });
     }
     for (const l of this.links) {
       const on = l.a.alive && l.b.alive;
