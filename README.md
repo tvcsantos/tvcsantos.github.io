@@ -17,6 +17,24 @@ The CV is served in two printable versions, both built from the same data:
 - `/print-full`: two pages, rendered to `/assets/docs/resume-full.pdf`. Not linked anywhere;
   share the URL directly.
 
+## The adventure version
+
+`/quest/` is a small Zelda-inspired 3D adventure built with [three.js](https://threejs.org): the
+same CV as an island to explore. It reads `_data/data.yml` too, so there is nothing extra to edit
+when a job or project changes. The newest three `experiences` hold the three sigils, `education`
+fills the standing stones, `projects` fill the chests and `stack` becomes the gems.
+
+- Page: [`quest.html`](quest.html). Code, styles and fonts: [`assets/quest`](assets/quest).
+- All models, textures and sound are generated in code; there are no asset files to manage.
+  The one picture, [`share.jpg`](assets/quest/share.jpg), is a screenshot of the game for link previews.
+- three.js is vendored and tree-shaken. After using a new three.js class, or to upgrade, run
+  `scripts/vendor-three-quest.sh [version]` (needs Node).
+- Controls: WASD or arrows, Space (hold for a wide spin), Q to lock on and guard, Shift to roll, Z and C to turn,
+  E to interact; M, J and O open the map, journal and settings. Gamepads and touch work too.
+- Low graphics detail is picked for touch devices and slow machines, and can be changed in Settings.
+- Progress and settings are kept in the visitor's `localStorage`. Add `?debug` for a `window.quest` handle and
+  `?touch` to force the touch controls.
+
 ## Running locally
 
 Requires the Ruby version in [`.ruby-version`](.ruby-version).
@@ -41,3 +59,5 @@ make pdf       # build, then render both CV PDFs into _site/assets/docs/ (needs 
   [`_data/icons.yml`](_data/icons.yml) (CC BY 4.0).
 - Font: [Roboto](https://github.com/googlefonts/roboto-classic), self-hosted in
   [`assets/fonts`](assets/fonts) (SIL OFL 1.1, see [`LICENSE`](assets/fonts/LICENSE)).
+- `/quest/`: [three.js](https://threejs.org) 0.188.0 (MIT, see [`LICENSE`](assets/quest/lib/three.LICENSE));
+  Almendra and Alegreya Sans, self-hosted (SIL OFL 1.1, see [`LICENSE`](assets/quest/fonts/LICENSE)).

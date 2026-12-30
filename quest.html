@@ -1,0 +1,146 @@
+---
+layout: null
+permalink: /quest/
+---
+{%- assign cv = site.data.data -%}
+{%- assign first_name = cv.sidebar.name | split: ' ' | first -%}
+{%- assign base = site.baseurl | append: '/assets/quest' -%}
+{%- assign v = site.time | date: '%s' -%}
+{%- assign scripts = site.static_files | where_exp: 'f', "f.path contains '/assets/quest/'" | where: 'extname', '.js' | where_exp: 'f', "f.basename != 'main'" -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Legend of {{ first_name }}: a CV adventure</title>
+  <meta name="description" content="Explore the career of {{ cv.sidebar.name }}, {{ cv.sidebar.tagline }}, as a small 3D adventure game.">
+  <meta name="theme-color" content="#1d2b33">
+  <meta property="og:title" content="The Legend of {{ first_name }}: a CV adventure">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ site.url }}{{ site.baseurl }}/quest/">
+  <meta property="og:description" content="Explore the career of {{ cv.sidebar.name }}, {{ cv.sidebar.tagline }}, as a small 3D adventure game.">
+  <meta property="og:image" content="{{ site.url }}{{ base }}/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A small hero with a red scarf looks out over a 3D island">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="{{ site.url }}{{ site.baseurl }}/quest/">
+  <link rel="icon" href="{{ site.baseurl }}/favicon.ico">
+  {%- comment %} Every module carries the version, so a new release never runs with old files from the browser's cache. {% endcomment %}
+  <script type="importmap">{"imports":{ {%- for f in scripts -%}"{{ site.baseurl }}{{ f.path }}":"{{ site.baseurl }}{{ f.path }}?v={{ v }}"{% unless forloop.last %},{% endunless %}{%- endfor -%} }}</script>
+  <link rel="preload" href="{{ base }}/fonts/almendra-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="{{ base }}/main.js?v={{ v }}">
+  {%- for f in scripts %}
+  <link rel="modulepreload" href="{{ site.baseurl }}{{ f.path }}?v={{ v }}">
+  {%- endfor %}
+  <link rel="stylesheet" href="{{ base }}/quest.css?v={{ v }}">
+</head>
+<body class="is-title">
+  <main>
+  <canvas id="view" tabindex="-1" aria-label="A 3D island where each landmark is a part of {{ first_name }}'s career"></canvas>
+  <div id="fade" class="fade" aria-hidden="true"></div>
+
+  <div id="title" class="title">
+    <h1 class="logo"><span class="logo-top">The Legend of</span> <span class="logo-name">{{ first_name }}</span></h1>
+    <p class="title-text">A CV you can walk around in.</p>
+    <div class="title-actions">
+      <button type="button" id="start" class="btn btn-main" disabled>Raising the island…</button>
+      <button type="button" id="restart" class="btn" hidden>Start over</button>
+      <a class="btn" href="{{ site.baseurl }}/">Read the plain CV</a>
+    </div>
+    <dl class="keys keys-desktop">
+      <div><dt><kbd data-k="W">W</kbd><kbd data-k="A">A</kbd><kbd data-k="S">S</kbd><kbd data-k="D">D</kbd></dt><dd>Move</dd></div>
+      <div><dt><kbd>Space</kbd></dt><dd>Swing sword</dd></div>
+      <div><dt><kbd data-k="Q">Q</kbd></dt><dd>Lock on, raise shield</dd></div>
+      <div><dt><kbd>E</kbd></dt><dd>Talk, read, open</dd></div>
+      <div><dt><kbd>Shift</kbd></dt><dd>Roll</dd></div>
+      <div><dt>Drag</dt><dd>Look around</dd></div>
+    </dl>
+    <p class="keys-touch">Left thumb moves, right thumb looks around.</p>
+    <noscript><p class="title-text">This page needs JavaScript. <a href="{{ site.baseurl }}/">The plain CV</a> does not.</p></noscript>
+  </div>
+
+  <div id="hud" class="hud" hidden>
+    <div class="status">
+      <div id="hearts" class="hearts" role="img" aria-label="Health"></div>
+      <div class="counts">
+        <svg id="ring" class="ring" viewBox="-50 -50 100 100" role="img" aria-label="Sigils found"></svg>
+        <span class="gems"><svg viewBox="0 0 20 28" aria-hidden="true"><path d="M10 0 20 8v12l-10 8L0 20V8z"/><path class="shine" d="M10 4 5 8.500v11L10 24z"/></svg><span id="gems"></span></span>
+      </div>
+    </div>
+    <nav class="tools" aria-label="Game">
+      <button type="button" id="open-map">Map</button>
+      <button type="button" id="open-journal">Journal</button>
+      <button type="button" id="open-settings">Settings</button>
+      <a href="{{ site.baseurl }}/">Plain CV</a>
+    </nav>
+    <p id="objective" class="objective"></p>
+    <div id="signal" class="signal" hidden><span>Signal strength</span><div><i></i></div></div>
+    <div id="boss" class="signal boss" hidden><span>The Monolith</span><div><i></i></div></div>
+    <div id="prompt" class="prompt" hidden></div>
+    <div id="card" class="card-slot" role="status"></div>
+    <div id="toasts" class="toasts" role="status"></div>
+    <div class="touch" aria-hidden="true">
+      <div id="stick" class="stick"><i></i></div>
+      <button type="button" tabindex="-1" id="t-attack" class="pad pad-a">Swing</button>
+      <button type="button" tabindex="-1" id="t-roll" class="pad pad-b">Roll</button>
+      <button type="button" tabindex="-1" id="t-lock" class="pad pad-d">Target</button>
+      <button type="button" tabindex="-1" id="t-act" class="pad pad-c" hidden>Talk</button>
+    </div>
+  </div>
+
+  <div id="say" class="say" hidden>
+    <p id="say-name" class="say-name"></p>
+    <p id="say-text" class="say-text" aria-hidden="true"></p>
+    <p id="say-live" class="sr" aria-live="polite"></p>
+    <button type="button" id="say-next" class="say-next" aria-label="Continue"><svg viewBox="0 0 20 14" aria-hidden="true"><path d="M0 0h20L10 14z"/></svg></button>
+  </div>
+  </main>
+
+  <dialog id="scroll" class="scroll" aria-labelledby="scroll-title">
+    <div class="scroll-body" id="scroll-body"></div>
+    <div class="scroll-foot"><button type="button" class="btn btn-main" id="scroll-close">Continue</button></div>
+  </dialog>
+
+  <dialog id="menu" class="menu" aria-label="Map, journal and settings">
+    <div class="menu-bar">
+      <div role="tablist" aria-label="Pages">
+        <button type="button" role="tab" id="tab-map" aria-controls="page-map">Map</button>
+        <button type="button" role="tab" id="tab-journal" aria-controls="page-journal">Journal</button>
+        <button type="button" role="tab" id="tab-settings" aria-controls="page-settings">Settings</button>
+      </div>
+      <button type="button" class="btn" id="menu-close">Close</button>
+    </div>
+    <section id="page-map" role="tabpanel" aria-labelledby="tab-map"><p>Choose a place to travel there. A tick marks a finished place, the diamond your next goal.</p><div class="map"><canvas id="map" width="1120" height="1120"></canvas><div id="marks"></div></div></section>
+    <section id="page-journal" role="tabpanel" aria-labelledby="tab-journal" hidden></section>
+    <section id="page-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <label class="set"><span>Sound</span><input type="checkbox" id="set-sound"></label>
+      <label class="set"><span>Music volume</span><input type="range" id="set-music" min="0" max="100" step="5"></label>
+      <label class="set"><span>Camera speed</span><input type="range" id="set-camera" min="40" max="200" step="10"></label>
+      <label class="set"><span>Invert vertical look</span><input type="checkbox" id="set-invert"></label>
+      <label class="set"><span>Graphics<small>Low turns off soft shading and sun shafts</small></span><select id="set-detail"><option value="auto">Automatic</option><option value="high">High</option><option value="low">Low</option></select></label>
+      <div class="set"><span>Time of day<small>A full day passes in about thirteen minutes</small></span><button type="button" class="btn" id="set-time">Skip to night</button></div>
+      <h3 class="keys-desktop-only">Keys</h3>
+      <dl class="keylist keys-desktop-only">
+        <div><dt><span data-k="W">W</span> <span data-k="A">A</span> <span data-k="S">S</span> <span data-k="D">D</span> or arrows</dt><dd>Move, swim, steer the sailcloth</dd></div><div><dt>Space or click</dt><dd>Swing; hold for a wide spin</dd></div>
+        <div><dt><span data-k="Q">Q</span> or right click</dt><dd>Lock on and raise the shield</dd></div><div><dt>Shift</dt><dd>Roll, swim faster, fold the sailcloth</dd></div>
+        <div><dt>E</dt><dd>Talk, read, open</dd></div><div><dt>Drag, or <span data-k="Z">Z</span> and <span data-k="C">C</span></dt><dd>Look around; the wheel zooms</dd></div><div><dt>M, J, O, N</dt><dd>Map, journal, settings, skip time</dd></div>
+        <div><dt>Gamepad</dt><dd>A talks, X swings, B rolls, LB locks on, Start opens the map</dd></div>
+      </dl>
+    </section>
+  </dialog>
+
+  <script type="application/json" id="cv-data">{{ cv | jsonify | replace: '</', '<\/' }}</script>
+  <script>
+    // A file that never arrived, or does not fit the others: offer another try instead of loading forever.
+    function lost() {
+      var b = document.getElementById('start');
+      document.querySelector('.title-text').textContent = 'Part of the island did not arrive. Check the connection and try again.';
+      document.querySelectorAll('.keys, .keys-touch').forEach(function (k) { k.hidden = true; });
+      b.textContent = 'Try again'; b.disabled = false; b.onclick = function () { location.reload(); };
+    }
+    addEventListener('error', lost); // main.js takes over once it runs
+  </script>
+  <script type="module" src="{{ base }}/main.js?v={{ v }}" onerror="lost()"></script>
+</body>
+</html>

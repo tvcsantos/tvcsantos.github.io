@@ -193,6 +193,18 @@ p {
       }
     }
   }
+  .quest-link {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 6px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    color: var(--hero-text);
+    text-decoration: none;
+    &:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+  }
 }
 
 /* ======= Theme Toggle ======= */
