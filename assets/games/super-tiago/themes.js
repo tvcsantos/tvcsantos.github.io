@@ -67,7 +67,8 @@ function clouds(group, rnd, width, tint = '#ffffff', y = [7, 17]) {
   return scatter(ball(1, 18), mat(tint, { roughness: 1, emissive: tint, emissiveIntensity: 0.22 }), puffs, group, false);
 }
 
-function hills(group, rnd, width, tones, leaves, village) {
+// `clear` lists the x of anything that stands where the front hills would swallow it.
+function hills(group, rnd, width, tones, leaves, village, clear = []) {
   const crowns = [];
   const trunks = [];
   const homes = [];
@@ -80,6 +81,7 @@ function hills(group, rnd, width, tones, leaves, village) {
       const r = 5 + rnd() * 5 + row * 3;
       const p = [x, -6 - row, z - rnd() * 6];
       const s = [r * (0.75 + rnd() * 0.3), r * (0.95 + rnd() * 0.75), r * 0.8];
+      if (row === 0 && clear.some((c) => Math.abs(c - x) < s[0] + 1.8)) continue;
       list.push({ p, s });
       // Little trees standing on the side that faces us
       for (let i = 0; row < 2 && i < 5; i++) {
@@ -319,12 +321,14 @@ const scenery = {
   },
 
   garden(group, level, rnd, live) {
+    const mills = [];
+    for (let x = 16; x < level.width - 12; x += 27 + rnd() * 10) mills.push(x);
     hills(group, rnd, level.width, [['#e58f6a', '#ec9d79'], ['#f0b48f', '#f5c09e'], ['#f5cdbb', '#f9d8c9']], [['#c9704f', '#d98a52', '#8fae5a'], ['#e0987a', '#d9a878']],
-      { often: 0.75, walls: ['#fffaf0', '#fffaf0', '#ffe9c4', '#dcecff'], roofs: ['#c9482f', '#d95f3c'], pane: '#2f62c9' });
+      { often: 0.75, walls: ['#fffaf0', '#fffaf0', '#ffe9c4', '#dcecff'], roofs: ['#c9482f', '#d95f3c'], pane: '#2f62c9' }, mills);
     clouds(group, rnd, level.width, '#fff4ee');
     greenery(group, level, rnd, live, ['blossom', 'blossom', 'round'], ['#ff8fab', '#ffffff', '#ffd23f', '#6f8cff']);
     boats(group, live, level, rnd);
-    for (let x = 16; x < level.width - 20; x += 27 + rnd() * 10) {
+    for (const x of mills) {
       const m = windmill();
       const k = 1 + rnd() * 0.35;
       m.root.position.set(x, -1.6, -11.5 - rnd() * 3);

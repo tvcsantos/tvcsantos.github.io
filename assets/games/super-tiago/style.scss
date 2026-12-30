@@ -630,11 +630,14 @@ kbd {
   header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
+    button {
+      white-space: nowrap;
+    }
   }
   h2 {
-    font-size: 34px;
+    margin-right: auto;
+    font-size: clamp(21px, 6.6vw, 34px);
   }
   h3 {
     margin: 20px 0 8px;
@@ -651,6 +654,19 @@ kbd {
     flex-wrap: wrap;
     gap: 12px 10px;
     margin-top: 24px;
+  }
+}
+
+@media (max-width: 420px) {
+  #menu {
+    padding: 16px 16px 24px;
+    header {
+      gap: 8px;
+      button {
+        padding: 8px 10px;
+        font-size: 15px;
+      }
+    }
   }
 }
 
