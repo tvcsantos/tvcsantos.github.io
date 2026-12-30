@@ -742,7 +742,8 @@ export class View {
         break;
       case 'squash':
         audio.play(e.how === 'star' ? 'kick' : 'stomp', e.combo);
-        this.popNumber(`+${e.coins}`, e.enemy.x, e.enemy.y + 1.1);
+        // The other half of an aliased pair goes too, but pays nothing.
+        this.popNumber(e.how === 'alias' ? 'alias' : `+${e.coins}`, e.enemy.x, e.enemy.y + 1.1);
         this.spray(e.enemy.x, e.enemy.y + 0.4, 10, [e.enemy.pair ? '#58e6ff' : this.theme.bug, '#ffffff'], { speed: 3.6, up: 2.4, size: 0.1, life: 0.5, g: 9 });
         this.shake = Math.max(this.shake, 0.25);
         break;
