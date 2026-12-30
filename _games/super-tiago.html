@@ -65,13 +65,16 @@ font: lilita-one-latin-400-normal.woff2
   </section>
 
   <dialog id="menu" aria-labelledby="menu-title">
-    <header><h2 id="menu-title">Paused</h2><button type="button" id="resume" class="big">Resume</button></header>
+    <header>
+      <h2 id="menu-title">Paused</h2>
+      <button type="button" class="sound" aria-pressed="true">Sound on</button>
+      <button type="button" id="resume" class="big" autofocus>Resume</button>
+    </header>
     <h3>Go to world</h3>
     <ol id="worlds"></ol>
     <h3>Skills found</h3>
     <ul id="found"></ul>
     <footer>
-      <button type="button" class="sound" aria-pressed="true">Sound on</button>
       <a href="{{ site.baseurl }}/">Read the CV</a>
       {% if me.pdf %}<a href="{{ site.baseurl }}{{ me.pdf }}" target="_blank" rel="noopener noreferrer">Resume PDF</a>{% endif %}
     </footer>

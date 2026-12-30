@@ -45,7 +45,7 @@ function forget() {
 }
 
 export const game = {
-  sim: null, view: null, index: 0, coins: 0, time: 0, parent: null, mode: 'title', busy: false, freeze: 0,
+  sim: null, view: null, index: 0, coins: 0, time: 0, parent: null, mode: 'title', busy: false, wantsMenu: false, freeze: 0,
   treats: 0, // rewards given so far, one per 50 coins
   whole: true, // no world skipped, so the time counts as a record
 };
@@ -347,7 +347,13 @@ async function change(level, make) {
   $('intro').classList.remove('shown');
   game.mode = 'play';
   await iris(true);
+  settle();
+}
+
+// A transition is over. Open the menu if someone asked for it meanwhile.
+function settle() {
   game.busy = false;
+  if (game.wantsMenu) openMenu();
 }
 
 function goTo(index, power) {
@@ -378,7 +384,7 @@ async function outOfSecret() {
   enter(parent);
   save();
   await iris(true);
-  game.busy = false;
+  settle();
 }
 
 // Every 50 coins buy something: a coffee, or a star for someone fully grown.
@@ -458,7 +464,7 @@ async function onEvent(e, sim) {
     sim.respawn();
     game.view.snap(sim);
     await iris(true);
-    game.busy = false;
+    settle();
   }
   if (e.type === 'finish') {
     audio.play('finish');
@@ -490,6 +496,7 @@ function drawSound() {
 }
 
 function openMenu() {
+  game.wantsMenu = game.busy;
   if (!['play', 'end'].includes(game.mode) || game.busy) return;
   releaseAll();
   $('worlds').replaceChildren(...worlds.map((w, i) => {
