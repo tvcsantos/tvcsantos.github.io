@@ -17,32 +17,52 @@ The CV is served in two printable versions, both built from the same data:
 - `/print-full`: two pages, rendered to `/assets/docs/resume-full.pdf`. Not linked anywhere;
   share the URL directly.
 
-## The platform game
+## Games
 
-`/super/` is the CV as a side-scrolling 3D platform game built with [three.js](https://threejs.org),
-in the spirit of the classic ones. Characters, art, sounds and music are all original and
-generated in code. The worlds come from `_data/data.yml`:
+The CV can also be played. Every game has its own route, `/play/<game>/`, and `/play/` lists them all.
+To add one:
+
+1. Create `_games/<game>.html` with the page's markup. Its front matter sets the `title`,
+   `description`, `cta` (the homepage button while it is the only game), `order` in the list,
+   and optionally `theme_color` and `font` (a file in the game's `fonts/` to preload).
+2. Put everything else in `assets/games/<game>/`: `main.js` (an ES module), `style.scss` (starting
+   with empty front matter) and `cover.jpg` (1200x630, for the list and link previews).
+3. For three.js, import `./lib/three.min.js` (as `T`, or by name) and run
+   [`scripts/vendor-three.sh <game>`](scripts/vendor-three.sh) to build a trimmed copy into the
+   game's `lib/`. Run it again after using a new three.js class, or to upgrade.
+
+[`_layouts/game.html`](_layouts/game.html) adds the `<head>`, loads the style and script, and puts the
+CV from `_data/data.yml` in `#cv-data` as JSON. Games share one `localStorage`, so save under the
+game's own name.
+
+### Career quest
+
+A small 3D creature-collecting RPG built with [three.js](https://threejs.org), in
+[`assets/games/career-quest`](assets/games/career-quest). The map, dialogue, badges and creatures are
+generated from the data: a new job adds a new stop on the road, a new `stack` item adds a creature to
+catch. To give a stack item its own creature, add an entry to
+[`creatures.js`](assets/games/career-quest/creatures.js); otherwise it gets a generic one.
+The music is synthesised from the note lists in [`music.js`](assets/games/career-quest/music.js).
+
+### Super Tiago
+
+A side-scrolling 3D platform game in the spirit of the classic ones, in
+[`assets/games/super-tiago`](assets/games/super-tiago). Characters, art, sounds and music are all
+original and generated in code. The worlds come from the data:
 
 - Degrees are power-ups in the first world.
 - Each job is a world. Its `tags` become `{ }` blocks, and a job with several `roles` gets a
   promotion halfway through. A new job adds a world.
 - Each project is a stop in the last world. To give one a hands-on exhibit, add it to `EXHIBITS`
-  in [`levels.js`](assets/js/super/levels.js) and [`exhibits.js`](assets/js/super/exhibits.js);
-  otherwise it gets a plain one.
+  in [`levels.js`](assets/games/super-tiago/levels.js) and
+  [`exhibits.js`](assets/games/super-tiago/exhibits.js); otherwise it gets a plain one.
 - The main `stack` fills a secret room under the first world. Every world hides three medals, and
   the current job ends with a boss.
 - Every 50 coins buy a coffee (one size up) or, at full size, a star. A run that skips no world
   counts towards the visitor's best time.
 
-Progress is kept in the visitor's own browser (`localStorage`). The picture used in link previews is
-a screenshot of the title, [`super.jpg`](assets/images/super.jpg).
-
 It plays with a keyboard, touch or a gamepad. Devices that are too slow drop resolution first, then
-the glow and blur.
-
-The code is ES modules in [`assets/js/super`](assets/js/super) with no build step. three.js is
-self-hosted as a trimmed bundle; rebuild or upgrade it with
-[`scripts/vendor-three.sh`](scripts/vendor-three.sh).
+the glow and blur. `cover.jpg` is a screenshot of the title.
 
 ## Running locally
 
@@ -68,7 +88,11 @@ make pdf       # build, then render both CV PDFs into _site/assets/docs/ (needs 
   [`_data/icons.yml`](_data/icons.yml) (CC BY 4.0).
 - Font: [Roboto](https://github.com/googlefonts/roboto-classic), self-hosted in
   [`assets/fonts`](assets/fonts) (SIL OFL 1.1, see [`LICENSE`](assets/fonts/LICENSE)).
-- Game font: [Lilita One](https://fonts.google.com/specimen/Lilita+One), self-hosted in
-  [`assets/fonts`](assets/fonts) (SIL OFL 1.1, see [`LICENSE-lilita-one`](assets/fonts/LICENSE-lilita-one)).
-- 3D engine: [three.js](https://threejs.org) 0.188.0, bundled in
-  [`assets/js/super/lib`](assets/js/super/lib) (MIT, see [`three.LICENSE`](assets/js/super/lib/three.LICENSE)).
+- Career quest font: [Fredoka](https://github.com/hafontia/Fredoka-One), self-hosted in
+  [`fonts`](assets/games/career-quest/fonts) (SIL OFL 1.1, see [`LICENSE`](assets/games/career-quest/fonts/LICENSE)).
+- Career quest 3D engine: [three.js](https://threejs.org) 0.188.0, bundled in
+  [`lib`](assets/games/career-quest/lib) (MIT, see [`three.LICENSE`](assets/games/career-quest/lib/three.LICENSE)).
+- Super Tiago font: [Lilita One](https://fonts.google.com/specimen/Lilita+One), self-hosted in
+  [`fonts`](assets/games/super-tiago/fonts) (SIL OFL 1.1, see [`LICENSE`](assets/games/super-tiago/fonts/LICENSE)).
+- Super Tiago 3D engine: [three.js](https://threejs.org) 0.188.0, bundled in
+  [`lib`](assets/games/super-tiago/lib) (MIT, see [`three.LICENSE`](assets/games/super-tiago/lib/three.LICENSE)).

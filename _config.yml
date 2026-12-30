@@ -14,6 +14,18 @@ theme_skin: ceramic # the only skin; see _sass/skins/
 plugins:
   - jekyll-sitemap
 
+# Games: each file in _games/ is served at /play/<file name>/ and listed on /play/
+collections:
+  games:
+    output: true
+    permalink: /play/:slug/
+    sort_by: order
+defaults:
+  - scope:
+      type: games
+    values:
+      layout: game
+
 # Sass/SCSS
 sass:
   sass_dir: _sass

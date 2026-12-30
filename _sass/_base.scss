@@ -431,6 +431,37 @@ p {
   }
 }
 
+.games {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 30px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  a {
+    display: block;
+    color: var(--text-color);
+    text-decoration: none;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-bottom: 12px;
+    border-radius: 8px;
+  }
+  strong {
+    display: block;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--link-color);
+  }
+  a:hover strong {
+    color: var(--link-hover-color);
+    text-decoration: underline;
+  }
+}
+
 .footer {
   padding-top: 30px;
   .copyright {

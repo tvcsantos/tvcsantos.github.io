@@ -38,7 +38,7 @@ const TUNES = {
 export class Audio {
   constructor() {
     this.on = false;
-    try { this.on = localStorage.getItem('super-sound') === 'on'; } catch { /* private mode */ }
+    try { this.on = localStorage.getItem('super-tiago-sound') === 'on'; } catch { /* private mode */ }
     this.tune = null;
   }
 
@@ -79,7 +79,7 @@ export class Audio {
 
   toggle() {
     this.on = !this.on;
-    try { localStorage.setItem('super-sound', this.on ? 'on' : 'off'); } catch { /* private mode */ }
+    try { localStorage.setItem('super-tiago-sound', this.on ? 'on' : 'off'); } catch { /* private mode */ }
     if (this.on) { this.wake(); this.restart(); } else this.ctx?.suspend();
     return this.on;
   }

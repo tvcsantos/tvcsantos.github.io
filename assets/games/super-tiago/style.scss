@@ -3,19 +3,19 @@
 @font-face {
   font-family: "Lilita One";
   font-display: swap;
-  src: url("../fonts/lilita-one-latin-400-normal.woff2") format("woff2");
+  src: url("fonts/lilita-one-latin-400-normal.woff2") format("woff2");
 }
 @font-face {
   font-family: "Roboto";
   font-weight: 400;
   font-display: swap;
-  src: url("../fonts/roboto-latin-400-normal.woff2") format("woff2");
+  src: url("../../fonts/roboto-latin-400-normal.woff2") format("woff2");
 }
 @font-face {
   font-family: "Roboto";
   font-weight: 700;
   font-display: swap;
-  src: url("../fonts/roboto-latin-700-normal.woff2") format("woff2");
+  src: url("../../fonts/roboto-latin-700-normal.woff2") format("woff2");
 }
 
 :root {
@@ -231,7 +231,7 @@ button.chip {
   gap: 14px;
   padding: clamp(20px, 7vh, 80px) 20px 20px;
   text-align: center;
-  .on-title & {
+  body:not(.started) & {
     display: flex;
   }
 
@@ -567,7 +567,7 @@ kbd {
 }
 
 @media (hover: none) and (pointer: coarse) {
-  body:not(.on-title):not(.on-end) #touch {
+  body.started:not(.on-end) #touch {
     display: block;
   }
   .keys {
@@ -811,6 +811,19 @@ kbd {
   #title {
     gap: 8px;
     padding-top: 12px;
+    padding-right: 10px;
+    padding-left: 22vw; // the hero stands on the left
+    .lead {
+      font-size: 15px;
+    }
+    .links {
+      gap: 8px;
+      a,
+      button {
+        padding: 6px 11px;
+        font-size: 15px;
+      }
+    }
     .name {
       font-size: 84px;
     }

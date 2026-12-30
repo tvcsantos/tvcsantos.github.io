@@ -13,6 +13,7 @@ import { Audio } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const data = JSON.parse($('cv-data').textContent);
+data.stack = data.stack.map((s) => s.item);
 const worlds = buildWorlds(data);
 const audio = new Audio();
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -24,7 +25,7 @@ const medals = new Set();
 const medalTotal = worlds.reduce((n, w) => n + w.medals, 0);
 
 // Progress stays in this browser, so that closing the tab costs nothing.
-const SAVE = 'super-progress';
+const SAVE = 'super-tiago';
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE));
@@ -390,7 +391,7 @@ function treat(sim) {
   sim.gain(sim.hero.power < 2 ? 'coffee' : 'star');
 }
 
-const BEST = 'super-best';
+const BEST = 'super-tiago-best';
 function record(seconds) {
   let best = NaN;
   try { best = Number(localStorage.getItem(BEST) || NaN); } catch { /* private mode */ }
@@ -533,7 +534,7 @@ function start(fresh) {
   if (game.mode !== 'title') return;
   audio.wake();
   audio.restart();
-  document.body.classList.remove('on-title');
+  document.body.classList.add('started');
   $('hud').hidden = false;
   $('game').focus({ preventScroll: true });
   game.sim.sign = -1; // so the first card opens now
