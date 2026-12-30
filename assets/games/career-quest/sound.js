@@ -1,24 +1,29 @@
-// Tiny square-wave effects and the music; off until the visitor turns them on.
+// Tiny square-wave effects and the music. On by default, but browsers keep a page silent
+// until the visitor clicks or presses a key, so both start with that.
 import { createMusic } from './music.js';
 
 let ctx = null, music = null, scene = 'day';
 export const sound = {
-  on: false,
+  on: true,
   set(on) {
     this.on = on;
-    if (on && !ctx) {
+    if (on) this.wake(); else ctx?.suspend();
+  },
+  wake() {
+    if (!this.on || ctx?.state === 'running') return;
+    if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       music = createMusic(ctx);
       music.scene(scene);
       setInterval(() => { if (ctx.state === 'running') music.tick(); }, 100);
       document.addEventListener('visibilitychange', () => { if (document.hidden || !this.on) ctx.suspend(); else ctx.resume(); });
     }
-    if (on) ctx.resume(); else ctx?.suspend();
+    ctx.resume();
   },
   // 'day', 'dusk' or 'battle'
   scene(name) {
     scene = name;
-    if (this.on) music.scene(name);
+    if (this.on) music?.scene(name);
   },
   play(name) {
     if (!this.on || !ctx) return;
@@ -40,6 +45,8 @@ export const sound = {
     }
   },
 };
+for (const type of ['pointerup', 'click', 'keydown']) document.addEventListener(type, () => sound.wake(), true);
+
 const SFX = {
   text: [[620, 0.03]],
   ok: [[880, 0.05], [1175, 0.08]],
