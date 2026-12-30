@@ -1,32 +1,12 @@
 ---
-layout: null
-permalink: /play
 title: Career quest
+description: Walk through my career as a small 3D creature-collecting RPG.
+cta: Play my career as an RPG
+order: 1
+theme_color: "#22333b"
+font: fredoka-latin-wght-normal.woff2
 ---
-{%- assign d = site.data.data -%}
-{%- assign me = d.sidebar -%}
-{%- capture page_title %}Career quest | {{ me.name }}{% endcapture -%}
-{%- capture page_desc %}Walk through the career of {{ me.name }}, {{ me.tagline }}, as a small 3D creature-collecting RPG.{% endcapture -%}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>{{ page_title }}</title>
-  <meta name="description" content="{{ page_desc }}">
-  <meta name="theme-color" content="#22333b">
-  <meta property="og:title" content="{{ page_title }}">
-  <meta property="og:description" content="{{ page_desc }}">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="{{ site.url }}{{ site.baseurl }}/play">
-  <meta property="og:image" content="{{ site.url }}{{ site.baseurl }}/assets/images/{{ me.avatar }}">
-  <link rel="canonical" href="{{ site.url }}{{ site.baseurl }}/play">
-  <link rel="icon" href="{{ site.baseurl }}/favicon.ico">
-  <link rel="apple-touch-icon" href="{{ site.baseurl }}/apple-touch-icon.png">
-  <link rel="preload" href="{{ site.baseurl }}/assets/fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="{{ site.baseurl }}/assets/css/play.css">
-</head>
-<body>
+{%- assign me = site.data.data.sidebar -%}
   <canvas id="game" tabindex="0" aria-label="Game world. Arrow keys walk, Enter interacts, N walks to the next stop, M opens the menu."></canvas>
 
   <main id="title">
@@ -35,6 +15,9 @@ title: Career quest
     <button type="button" id="start" disabled>Loading</button>
     <p class="title-links">
       <a href="{{ site.baseurl }}/">Read the CV instead</a>
+      {%- if site.games.size > 1 %}
+      <a href="{{ site.baseurl }}/play/">More games</a>
+      {%- endif %}
       <button type="button" class="sound" aria-pressed="false">Sound: off</button>
     </p>
     <p class="keys only-mouse"><kbd>Arrows</kbd> walk <kbd>Enter</kbd> talk <kbd>N</kbd> next stop <kbd>M</kbd> menu</p>
@@ -77,25 +60,3 @@ title: Career quest
   </dialog>
 
   <div id="curtain" aria-hidden="true"></div>
-
-  {%- comment %} Only what the game uses; "</" is escaped so the data cannot close the tag. {% endcomment %}
-  <script type="application/json" id="cv-data">
-  {%- capture json -%}
-  {
-    "name": {{ me.name | jsonify }},
-    "email": {{ me.email | jsonify }},
-    "linkedin": {{ me.linkedin | jsonify }},
-    "github": {{ me.github | jsonify }},
-    "pdf": {{ me.pdf | prepend: site.baseurl | jsonify }},
-    "stack": {{ me.stack | jsonify }},
-    "about": {{ d['career-profile'] | jsonify }},
-    "education": {{ d.education | jsonify }},
-    "experiences": {{ d.experiences | jsonify }},
-    "projects": {{ d.projects | jsonify }}
-  }
-  {%- endcapture -%}
-  {{ json | replace: '</', '<\/' }}
-  </script>
-  <script type="module" src="{{ site.baseurl }}/assets/js/play/main.js"></script>
-</body>
-</html>

@@ -66,6 +66,12 @@
     {% endif %}
   </ul>
 
-  <a class="play-link" href="{{ site.baseurl }}/play">Play my career as an RPG</a>
+  {% if page.url != '/' %}
+  <a class="play-link" href="{{ site.baseurl }}/">Read the CV</a>
+  {% elsif site.games.size == 1 %}
+  <a class="play-link" href="{{ site.baseurl }}{{ site.games.first.url }}">{{ site.games.first.cta }}</a>
+  {% elsif site.games.size > 1 %}
+  <a class="play-link" href="{{ site.baseurl }}/play/">Play my career as a game</a>
+  {% endif %}
 
 </header><!--//hero-banner-->

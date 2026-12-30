@@ -1,6 +1,6 @@
 // Ambient life: butterflies near the player, gulls, a sailing boat and ducks on
 // the river, and smoke from the chimney at home.
-import * as T from '../../lib/three.min.js';
+import * as T from './lib/three.min.js';
 import { Build } from './build.js';
 import { rng } from './materials.js';
 

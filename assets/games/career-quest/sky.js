@@ -1,6 +1,6 @@
 // Sky dome: gradient, sun glow, drifting clouds and two rows of far hills.
 // Seen behind the title and mirrored in the river.
-import * as T from '../../lib/three.min.js';
+import * as T from './lib/three.min.js';
 import { U, NOISE, glsl } from './materials.js';
 
 export function createSky() {

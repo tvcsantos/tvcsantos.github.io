@@ -1,6 +1,6 @@
 // Career quest: a creature-collecting-RPG take on the CV. Content comes from the
-// #cv-data JSON that play.html renders from _data/data.yml.
-import * as T from '../../lib/three.min.js';
+// #cv-data JSON that _layouts/game.html renders from _data/data.yml.
+import * as T from './lib/three.min.js';
 import { createWorld, BLOCKED } from './world.js';
 import { createBattle } from './battle.js';
 import { person, badge, HERO } from './models.js';

@@ -1,5 +1,5 @@
 // Pooled particles: dust, leaves, sparks, smoke and confetti. One draw call.
-import * as T from '../../lib/three.min.js';
+import * as T from './lib/three.min.js';
 import { isCalm } from './ui.js';
 
 const SHAPES = { soft: 0, star: 1, chip: 2 };

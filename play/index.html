@@ -1,0 +1,22 @@
+---
+layout: default
+title: Games | Tiago Santos
+description: The CV of Tiago Santos as games to play in the browser.
+---
+<section class="section games-section">
+  <h2 class="section-title">
+    <span class="section-icon" aria-hidden="true">{% include icon.html name="desktop" %}</span>
+    Games
+  </h2>
+  <ul class="games">
+    {%- for game in site.games %}
+    <li>
+      <a href="{{ site.baseurl }}{{ game.url }}">
+        <img src="{{ site.baseurl }}/assets/games/{{ game.slug }}/cover.jpg" alt="" width="1200" height="630" loading="lazy">
+        <strong>{{ game.title }}</strong>
+        <span>{{ game.description }}</span>
+      </a>
+    </li>
+    {%- endfor %}
+  </ul>
+</section>

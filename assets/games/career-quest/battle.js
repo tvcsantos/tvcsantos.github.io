@@ -1,5 +1,5 @@
 // Wild encounter: wear the creature down with good engineering, then catch it.
-import * as T from '../../lib/three.min.js';
+import * as T from './lib/three.min.js';
 import { Build } from './build.js';
 import { canvasTexture, lawnMaterial, leafMat, grassMat, carpetMat, rng } from './materials.js';
 import { person, HERO, orb, treeGeometry, tallGrassGeometry, tuftGeometry, flowerGeometry, bushGeometry, carpetGeometry } from './models.js';

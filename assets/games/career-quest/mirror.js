@@ -1,5 +1,5 @@
 // Reflections on the river: the scene drawn upside down about the water level.
-import * as T from '../../lib/three.min.js';
+import * as T from './lib/three.min.js';
 import { U } from './materials.js';
 
 export function createMirror(renderer, level) {

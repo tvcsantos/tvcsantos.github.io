@@ -1,6 +1,6 @@
 // Small modelling kit: collects coloured primitives and merges them into one
 // mesh per material, so each model costs only a few draw calls.
-import * as T from '../../lib/three.min.js';
+import * as T from './lib/three.min.js';
 import { solidMat, hairMat, wallMat, glossMat, glassMat, ledMat, canvasTexture } from './materials.js';
 
 const place = new T.Object3D(), tint = new T.Color(), tint2 = new T.Color();

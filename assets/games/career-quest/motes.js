@@ -1,5 +1,5 @@
 // Drifting pollen by day, fireflies at dusk, in a box that follows the camera.
-import * as T from '../../lib/three.min.js';
+import * as T from './lib/three.min.js';
 import { U, rng } from './materials.js';
 
 export function createMotes(count = 90) {

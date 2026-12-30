@@ -1,6 +1,6 @@
 // Turns the CV data into a map: one zone per chapter, oldest in the south,
 // joined by routes. Tiles are (x, r) with r counting north; world z = -r.
-import * as T from '../../lib/three.min.js';
+import * as T from './lib/three.min.js';
 import { wallMat, leafMat, grassMat, carpetMat, groundMaterial, waterMaterial, canvasTexture, rng, U } from './materials.js';
 import * as M from './models.js';
 import { creature } from './creatures.js';

@@ -1,6 +1,6 @@
 // Post-processing: ambient occlusion, depth of field for the miniature feel,
 // bloom, vignette and filmic colour. Drops quality if the device cannot keep up.
-import * as T from '../../lib/three.min.js';
+import * as T from './lib/three.min.js';
 
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 

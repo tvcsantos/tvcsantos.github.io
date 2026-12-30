@@ -1,5 +1,5 @@
 // People, buildings, plants and props. Fronts face +z (south, towards the camera).
-import * as T from '../../lib/three.min.js';
+import * as T from './lib/three.min.js';
 import { Build, label } from './build.js';
 import { canvasTexture, rng } from './materials.js';
 

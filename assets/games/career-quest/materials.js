@@ -1,6 +1,6 @@
 // Shared materials. Everything is a Lambert material with small shader patches:
 // a soft rim light, drifting cloud shadows, and wind for foliage.
-import * as T from '../../lib/three.min.js';
+import * as T from './lib/three.min.js';
 
 // Animated by the game loop. night: 0 = morning, 1 = dusk.
 export const U = { time: { value: 0 }, night: { value: 0 }, clouds: { value: 1 }, wind: { value: 1 }, feet: { value: [new T.Vector2(-99, 0), new T.Vector2(-99, 0)] },
