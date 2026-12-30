@@ -24,7 +24,7 @@ const WALK = 4.6, RUN = 8;
 
 /* ---------- Progress ---------- */
 const SAVE = 'career-quest';
-const store = { seen: [], caught: [] };
+const store = { seen: [], caught: [], sound: true };
 try { Object.assign(store, JSON.parse(localStorage.getItem(SAVE)) || {}); } catch (e) { /* start fresh */ }
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(store)); } catch (e) { /* storage unavailable */ } };
 
@@ -417,10 +417,16 @@ async function boot() {
     save();
     location.reload();
   });
+  const setSound = on => {
+    sound.set(on);
+    document.querySelectorAll('.sound').forEach(n => { n.textContent = `Sound: ${on ? 'on' : 'off'}`; n.setAttribute('aria-pressed', on); });
+  };
+  if (!store.sound) setSound(false);
   for (const b of document.querySelectorAll('.sound')) b.addEventListener('click', () => {
-    sound.set(!sound.on);
+    setSound(!sound.on);
     sound.play('ok');
-    document.querySelectorAll('.sound').forEach(n => { n.textContent = `Sound: ${sound.on ? 'on' : 'off'}`; n.setAttribute('aria-pressed', sound.on); });
+    store.sound = sound.on;
+    save();
   });
   $('next').addEventListener('click', () => { if (!busy()) { walkTo(nextStop()); canvas.focus(); } });
   arrows($('travel'));
