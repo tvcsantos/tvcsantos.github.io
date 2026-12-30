@@ -1,4 +1,5 @@
-// Sound effects and music, all synthesised. The tunes are original.
+// Sound effects and music, all synthesised. The tunes are original. On by default,
+// from the moment the visitor starts playing.
 
 const semis = { c: 0, 'c#': 1, d: 2, 'd#': 3, e: 4, f: 5, 'f#': 6, g: 7, 'g#': 8, a: 9, 'a#': 10, b: 11 };
 const freq = (n) => {
@@ -37,8 +38,8 @@ const TUNES = {
 
 export class Audio {
   constructor() {
-    this.on = false;
-    try { this.on = localStorage.getItem('super-tiago-sound') === 'on'; } catch { /* private mode */ }
+    this.on = true;
+    try { this.on = localStorage.getItem('super-tiago-sound') !== 'off'; } catch { /* private mode */ }
     this.tune = null;
   }
 

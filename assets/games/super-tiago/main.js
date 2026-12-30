@@ -564,6 +564,10 @@ $('again').addEventListener('click', () => {
 });
 
 document.addEventListener('visibilitychange', () => audio.pause(document.hidden || $('menu').open));
+// Starting with a gamepad does not unlock audio, so the next tap or key does.
+for (const type of ['pointerup', 'keydown']) {
+  document.addEventListener(type, () => { if (game.mode !== 'title' && !$('menu').open) audio.wake(); });
+}
 
 /* ---------- Loop ---------- */
 
