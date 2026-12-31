@@ -24,10 +24,6 @@
     print-color-adjust: exact;
   }
 
-  .quest-link {
-    display: none !important;
-  }
-
   .main-wrapper {
     padding: 30px;
   }
@@ -64,7 +60,8 @@
     display: none;
   }
 
-  .theme-toggle {
+  .theme-toggle,
+  .hero-banner .play-link {
     display: none;
   }
 

@@ -1,13 +1,13 @@
 // The hero, the wildlife and the Monolith.
-import * as THREE from './lib/three.min.js';
+import * as T from './lib/three.min.js';
 import { clamp, damp, dampAngle, angleDiff, lerp, smooth, toon, halo } from './gfx.js';
 import { ground, height, deck } from './terrain.js';
 import { walk } from './world.js';
 import * as M from './models.js';
 
-const PI = Math.PI, V = () => new THREE.Vector3();
+const PI = Math.PI, V = () => new T.Vector3();
 // The Monolith's moods: how open the eyes are, how far the brows drop, how open the mouth is, how red the eyes glow.
-const MOODS = { sleep: [0.12, 0, 0, 0], hop: [1, 0.18, 0, 0], wind: [0.7, 0.5, 0.5, 1], leap: [0.8, 0.5, 1, 1], stun: [0.42, -0.35, 0.8, 0], done: [1, 0, 0, 0] }, RAGE = new THREE.Color(0xff4a2a);
+const MOODS = { sleep: [0.12, 0, 0, 0], hop: [1, 0.18, 0, 0], wind: [0.7, 0.5, 0.5, 1], leap: [0.8, 0.5, 1, 1], stun: [0.42, -0.35, 0.8, 0], done: [1, 0, 0, 0] }, RAGE = new T.Color(0xff4a2a);
 const WATER = -0.62; // the ground is this deep where wading turns into swimming
 
 /* ================= hero ================= */
@@ -22,7 +22,7 @@ export class Hero {
     game.scene.add(this.root); this.#scarf();
   }
 
-  place(x, z, yaw = this.yaw) { if (this.state === 'air' || this.state === 'swim') this.state = 'free'; this.gliding = false; this.vy = 0; this.charge = 0; this.pos.set(x, ground(x, z), z); this.yaw = this.mdir = yaw; this.root.rotation.y = yaw; this.safe.copy(this.pos); this.push.set(0, 0, 0); this.speed = 0; this.nodes?.forEach((n, i) => { n.p.copy(this.pos).add(new THREE.Vector3(0, 1 - i * 0.02, 0)); n.o.copy(n.p); }); }
+  place(x, z, yaw = this.yaw) { if (this.state === 'air' || this.state === 'swim') this.state = 'free'; this.gliding = false; this.vy = 0; this.charge = 0; this.pos.set(x, ground(x, z), z); this.yaw = this.mdir = yaw; this.root.rotation.y = yaw; this.safe.copy(this.pos); this.push.set(0, 0, 0); this.speed = 0; this.nodes?.forEach((n, i) => { n.p.copy(this.pos).add(new T.Vector3(0, 1 - i * 0.02, 0)); n.o.copy(n.p); }); }
 
   equip(on = true) { this.armed = on; this.blade.visible = this.guard.visible = on; document.body.classList.toggle('unarmed', !on); }
 
@@ -199,11 +199,11 @@ export class Hero {
 
   #scarf() {
     this.nodes = Array.from({ length: 9 }, () => ({ p: V(), o: V() }));
-    const g = new THREE.BufferGeometry(), idx = [];
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(18 * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(18 * 3), 3));
+    const g = new T.BufferGeometry(), idx = [];
+    g.setAttribute('position', new T.BufferAttribute(new Float32Array(18 * 3), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(18 * 3), 3));
     for (let i = 0; i < 8; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setIndex(idx);
-    this.scarf = new THREE.Mesh(g, toon({ color: M.CORAL, side: THREE.DoubleSide, rim: 0 })); this.scarf.castShadow = true; this.scarf.frustumCulled = false; this.g.scene.add(this.scarf);
+    this.scarf = new T.Mesh(g, toon({ color: M.CORAL, side: T.DoubleSide, rim: 0 })); this.scarf.castShadow = true; this.scarf.frustumCulled = false; this.g.scene.add(this.scarf);
   }
 
   #blowScarf(dt, t) {
@@ -346,7 +346,7 @@ export class Heisenbug extends Bug {
 export function racePair(game, x, z) {
   const pair = [0, 1].map((i) => { const b = new Bug(game, x + i * 1.6, z + i * 0.8, i, i ? 0xe0862f : 0x2fa06a); b.name = 'Race condition'; b.r = 0.55; b.hp = b.hpMax = 1; return b; });
   pair[0].twin = pair[1]; pair[1].twin = pair[0];
-  const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.8, depthWrite: false })); game.scene.add(wire);
+  const wire = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 1, 6).rotateX(PI / 2), new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.8, depthWrite: false })); game.scene.add(wire);
   return { bugs: pair, update(dt, t) {
     const [a, b] = pair, up = [a, b].filter((v) => !v.dead); wire.visible = up.length === 2 && a.root.visible;
     if (wire.visible) { wire.position.copy(a.pos).add(b.pos).multiplyScalar(0.5); wire.position.y += 0.5; wire.lookAt(b.pos.x, b.pos.y + 0.5, b.pos.z); wire.scale.set(1, 1, a.pos.distanceTo(b.pos)); wire.material.opacity = 0.5 + Math.sin(t * 14) * 0.3; }
@@ -387,10 +387,10 @@ export class Hen {
    pedestal and runs as a service of its own. */
 export class Monolith {
   constructor(game, gone) {
-    this.g = game; this.home = V().set(0, ground(0, -45), -45); this.root = new THREE.Group(); this.pos = this.root.position; this.pos.copy(this.home); this.r = 1.75;
+    this.g = game; this.home = V().set(0, ground(0, -45), -45); this.root = new T.Group(); this.pos = this.root.position; this.pos.copy(this.home); this.r = 1.75;
     this.slabs = [0, 1, 2, 3].map((i) => { const m = M.slab(i, i === 3); this.root.add(m); return m; }); this.services = []; this.state = 'sleep'; this.t = 0; this.yaw = 0; this.y = 0; this.flash = 0;
     this.tall = 4.4; this.name = 'The Monolith'; this.head = this.slabs[3].userData.face; this.mood = [1, 0, 0.35, 1]; this.stars = M.daze(); game.scene.add(this.stars);
-    this.mark = new THREE.Mesh(new THREE.RingGeometry(0.88, 1, 64).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5a40, transparent: true, depthWrite: false, side: THREE.DoubleSide })); this.mark.visible = false; game.scene.add(this.mark);
+    this.mark = new T.Mesh(new T.RingGeometry(0.88, 1, 64).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: 0xff5a40, transparent: true, depthWrite: false, side: T.DoubleSide })); this.mark.visible = false; game.scene.add(this.mark);
     game.scene.add(this.root); this.col = { x: 0, z: 0, r: 1.35 }; game.world.colliders.push(this.col);
     this.#stack(true); for (let i = 0; i < gone; i++) this.#release(true);
     if (!this.slabs.length) this.#finish(true);

@@ -1,6 +1,6 @@
 // The island: height field, painted ground, grass, sea and sky.
 // North is -z, so the walk from the hero's house to the citadel runs up the map.
-import * as THREE from './lib/three.min.js';
+import * as T from './lib/three.min.js';
 import { U, CLOUD_GLSL, clamp, lerp, smooth, noise, fbm, rng, glowTexture } from './gfx.js';
 
 export const HALF = 110;
@@ -101,7 +101,7 @@ function surface(x, z, h, slope) {
 
 export function buildTerrain(quality) {
   const seg = quality.low ? 160 : 220;
-  const g = new THREE.PlaneGeometry(HALF * 2, HALF * 2, seg, seg).rotateX(-Math.PI / 2);
+  const g = new T.PlaneGeometry(HALF * 2, HALF * 2, seg, seg).rotateX(-Math.PI / 2);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)));
   g.computeVertexNormals();
@@ -115,10 +115,10 @@ export function buildTerrain(quality) {
     const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * M + i;
     return lerp(lerp(hs[k], hs[k + 1], a), lerp(hs[k + M], hs[k + M + 1], a), b);
   };
-  const T = quality.low ? 640 : TEX;
-  const px = new Uint8Array(T * T * 4);
-  for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) {
-    const x = ((i + 0.5) / T * 2 - 1) * HALF, z = ((j + 0.5) / T * 2 - 1) * HALF, k = (j * T + i) * 4;
+  const res = quality.low ? 640 : TEX;
+  const px = new Uint8Array(res * res * 4);
+  for (let j = 0; j < res; j++) for (let i = 0; i < res; i++) {
+    const x = ((i + 0.5) / res * 2 - 1) * HALF, z = ((j + 0.5) / res * 2 - 1) * HALF, k = (j * res + i) * 4;
     const h = sample(x, z);
     if (h < -2) { px[k] = 200; px[k + 1] = 180; px[k + 2] = 130; px[k + 3] = 0; continue; }
     const slope = Math.hypot(sample(x + 0.8, z) - h, sample(x, z + 0.8) - h) / 0.8;
@@ -128,14 +128,14 @@ export function buildTerrain(quality) {
     const edge = Math.max(1.4 - pathDist(x, z), 9.2 - Math.hypot(x, z - 10));
     px[k] = clamp(c[0], 0, 255); px[k + 1] = clamp(c[1], 0, 255); px[k + 2] = clamp(c[2], 0, 255); px[k + 3] = clamp(0.5 + edge * 0.2) * 255;
   }
-  const map = new THREE.DataTexture(px, T, T);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter;
+  const map = new T.DataTexture(px, res, res);
+  map.colorSpace = T.SRGBColorSpace;
+  map.minFilter = T.LinearMipmapLinearFilter; map.magFilter = T.LinearFilter;
   map.generateMipmaps = true; map.anisotropy = 8; map.needsUpdate = true;
   const uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) / HALF + 1) / 2, (p.getZ(i) / HALF + 1) / 2);
 
-  const mat = new THREE.MeshLambertMaterial({ map });
+  const mat = new T.MeshLambertMaterial({ map });
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vG, vGn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG = position; vGn = normal;');
@@ -185,24 +185,24 @@ export function buildTerrain(quality) {
       diffuseColor.rgb *= base;`)
       .replace('#include <opaque_fragment>', 'outgoingLight *= cloudShade(vG, uTime, uNight);\n#include <opaque_fragment>');
   };
-  const mesh = new THREE.Mesh(g, mat);
+  const mesh = new T.Mesh(g, mat);
   mesh.receiveShadow = true;
 
   const hb = new Uint8Array(M * M * 4);
   for (let i = 0; i < hs.length; i++) { hb[i * 4] = clamp((hs[i] + 5) / 8) * 255; hb[i * 4 + 3] = 255; }
-  const depth = new THREE.DataTexture(hb, M, M);
-  depth.minFilter = depth.magFilter = THREE.LinearFilter; depth.needsUpdate = true;
+  const depth = new T.DataTexture(hb, M, M);
+  depth.minFilter = depth.magFilter = T.LinearFilter; depth.needsUpdate = true;
 
   const colorAt = (x, z) => {
-    const i = clamp((x / HALF + 1) / 2 * T, 0, T - 1) | 0, j = clamp((z / HALF + 1) / 2 * T, 0, T - 1) | 0, k = (j * T + i) * 4;
+    const i = clamp((x / HALF + 1) / 2 * res, 0, res - 1) | 0, j = clamp((z / HALF + 1) / 2 * res, 0, res - 1) | 0, k = (j * res + i) * 4;
     return [px[k], px[k + 1], px[k + 2]];
   };
-  return { mesh, depth, colorAt, pixels: px, size: T };
+  return { mesh, depth, colorAt, pixels: px, size: res };
 }
 
 /* ---------- grass ---------- */
 export function buildGrass(terrain, quality, blocked) {
-  const group = new THREE.Group(), R = rng(7);
+  const group = new T.Group(), R = rng(7);
   // One tuft is five bent blades.
   const pos = [], tip = [];
   for (let b = 0; b < 5; b++) {
@@ -212,12 +212,12 @@ export function buildGrass(terrain, quality, blocked) {
       [x + lx * 0.4 - wx * 0.7, h * 0.6, z + lz * 0.4 - wz * 0.7, 0.6], [x + lx, h, z + lz, 1]];
     for (const i of [0, 1, 2, 0, 2, 3, 3, 2, 4]) { pos.push(v[i][0], v[i][1], v[i][2]); tip.push(v[i][3]); }
   }
-  const base = new THREE.BufferGeometry();
-  base.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  base.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-  base.setAttribute('tip', new THREE.Float32BufferAttribute(tip, 1));
+  const base = new T.BufferGeometry();
+  base.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  base.setAttribute('normal', new T.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  base.setAttribute('tip', new T.Float32BufferAttribute(tip, 1));
 
-  const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+  const mat = new T.MeshLambertMaterial({ side: T.DoubleSide });
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
@@ -245,7 +245,7 @@ export function buildGrass(terrain, quality, blocked) {
   };
 
   const S = 22, N = Math.ceil(HALF * 2 / S), per = quality.low ? 260 : 900;
-  const chunks = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+  const chunks = [], m = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), c = new T.Color();
   for (let cz = 0; cz < N; cz++) for (let cx = 0; cx < N; cx++) {
     const list = [];
     for (let i = 0; i < per; i++) {
@@ -256,12 +256,12 @@ export function buildGrass(terrain, quality, blocked) {
       list.push([x, h - 0.03, z, 0.75 + R() * 0.65, R() * 6.28]);
     }
     if (!list.length) continue;
-    const mesh = new THREE.InstancedMesh(base, mat, list.length);
+    const mesh = new T.InstancedMesh(base, mat, list.length);
     list.forEach(([x, y, z, s, r], i) => {
-      m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, r), new THREE.Vector3(s, s, s));
+      m.compose(new T.Vector3(x, y, z), q.setFromAxisAngle(up, r), new T.Vector3(s, s, s));
       mesh.setMatrixAt(i, m);
       const k = terrain.colorAt(x, z);
-      mesh.setColorAt(i, c.setRGB(k[0] / 255, k[1] / 255, k[2] / 255, THREE.SRGBColorSpace));
+      mesh.setColorAt(i, c.setRGB(k[0] / 255, k[1] / 255, k[2] / 255, T.SRGBColorSpace));
     });
     mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
@@ -279,7 +279,7 @@ export function buildGrass(terrain, quality, blocked) {
         k.list.forEach((t, i) => {
           if (t[5] || Math.hypot(t[0] - x, t[2] - z) > reach || !inside(t[0], t[2])) return;
           t[5] = true; hit.push(t);
-          m.compose(new THREE.Vector3(t[0], t[1], t[2]), q.setFromAxisAngle(up, t[4]), new THREE.Vector3(t[3], t[3] * 0.22, t[3]));
+          m.compose(new T.Vector3(t[0], t[1], t[2]), q.setFromAxisAngle(up, t[4]), new T.Vector3(t[3], t[3] * 0.22, t[3]));
           k.mesh.setMatrixAt(i, m);
           k.mesh.instanceMatrix.needsUpdate = true;
         });
@@ -291,7 +291,7 @@ export function buildGrass(terrain, quality, blocked) {
 
 /* ---------- sea ---------- */
 export function buildSea(depth) {
-  const mat = new THREE.ShaderMaterial({
+  const mat = new T.ShaderMaterial({
     uniforms: { ...U, uDepth: { value: depth } },
     vertexShader: `varying vec3 vW; uniform float uTime;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0);
@@ -347,13 +347,13 @@ export function buildSea(depth) {
         #include <colorspace_fragment>
       }`,
   });
-  const g = new THREE.PlaneGeometry(900, 900, 90, 90).rotateX(-Math.PI / 2);
-  return new THREE.Mesh(g, mat);
+  const g = new T.PlaneGeometry(900, 900, 90, 90).rotateX(-Math.PI / 2);
+  return new T.Mesh(g, mat);
 }
 
 // Water breaking around the rocks out at sea: one flat disc each, riding the same swell.
 export function buildLaps(list) {
-  const mat = new THREE.ShaderMaterial({
+  const mat = new T.ShaderMaterial({
     uniforms: U, transparent: true, depthWrite: false,
     vertexShader: `varying vec2 vP; varying vec3 vW; varying float vS; uniform float uTime;
       void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vS = length(instanceMatrix[0].xyz); vP = position.xz * 1.7;
@@ -371,16 +371,16 @@ export function buildLaps(list) {
         #include <colorspace_fragment>
       }`,
   });
-  const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), mat, list.length), at = new THREE.Matrix4(), q = new THREE.Quaternion();
-  list.forEach(([x, , z, , s], i) => m.setMatrixAt(i, at.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s * 1.7, 1, s * 1.7))));
+  const m = new T.InstancedMesh(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), mat, list.length), at = new T.Matrix4(), q = new T.Quaternion();
+  list.forEach(([x, , z, , s], i) => m.setMatrixAt(i, at.compose(new T.Vector3(x, 0, z), q, new T.Vector3(s * 1.7, 1, s * 1.7))));
   m.computeBoundingSphere(); return m;
 }
 
 /* ---------- sky ---------- */
 export function buildSky() {
-  const group = new THREE.Group();
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 20), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: U,
+  const group = new T.Group();
+  const dome = new T.Mesh(new T.SphereGeometry(420, 32, 20), new T.ShaderMaterial({
+    side: T.BackSide, depthWrite: false, uniforms: U,
     vertexShader: 'varying vec3 vD; void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec3 vD; uniform float uNight, uTime; uniform vec3 uSun, uSunCol, uZen, uHor, uGlow;
       float h(vec3 p) { return fract(sin(dot(p, vec3(12.9, 78.2, 37.7))) * 43758.5); }
@@ -425,7 +425,7 @@ export function buildSky() {
       puffs.push({ at: [ca * d - sa * u * s + ca * w * s, y + v * s, sa * d + ca * u * s + sa * w * s], r: r * s, cloud: i, off: [-sa * u * 0.5 + ca * w, v * 1.5 - 0.35, ca * u * 0.5 + sa * w] });
     }
   }
-  const cm = new THREE.ShaderMaterial({
+  const cm = new T.ShaderMaterial({
     uniforms: U,
     vertexShader: `attribute vec3 aOff; varying vec3 vN; varying float vB; void main() {
       vec3 q = position * 3.1 + aOff * 9.0; float b = sin(q.x + sin(q.y * 1.3)) * sin(q.y * 1.1 + 1.0) * sin(q.z + q.x * 0.6);
@@ -438,10 +438,10 @@ export function buildSky() {
       }`,
   });
   // One mesh for each cloud, so those outside the view cost nothing.
-  const ball = new THREE.SphereGeometry(1, 20, 14), clouds = new THREE.Group(), m = new THREE.Matrix4();
+  const ball = new T.SphereGeometry(1, 20, 14), clouds = new T.Group(), m = new T.Matrix4();
   for (let i = 0; i < 17; i++) {
-    const own = puffs.filter((q) => q.cloud === i), puff = ball.clone(); puff.setAttribute('aOff', new THREE.InstancedBufferAttribute(new Float32Array(own.flatMap((q) => q.off)), 3));
-    const cloud = new THREE.InstancedMesh(puff, cm, own.length); own.forEach((q, k) => cloud.setMatrixAt(k, m.makeScale(q.r, q.r, q.r).setPosition(...q.at)));
+    const own = puffs.filter((q) => q.cloud === i), puff = ball.clone(); puff.setAttribute('aOff', new T.InstancedBufferAttribute(new Float32Array(own.flatMap((q) => q.off)), 3));
+    const cloud = new T.InstancedMesh(puff, cm, own.length); own.forEach((q, k) => cloud.setMatrixAt(k, m.makeScale(q.r, q.r, q.r).setPosition(...q.at)));
     cloud.computeBoundingSphere(); cloud.boundingSphere.radius *= 1.15; clouds.add(cloud);
   }
   group.add(clouds);
@@ -454,17 +454,17 @@ export function buildFireflies() {
     const x = (R() - 0.5) * 140, z = (R() - 0.5) * 140, h = height(x, z);
     if (h > 1.4 && h < 9) pos.push(x, h + 0.5 + R() * 1.8, z);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  const m = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...U, uMap: { value: glowTexture() } },
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  const m = new T.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { ...U, uMap: { value: glowTexture() } },
     vertexShader: `uniform float uTime, uNight, uRows; varying float vA; void main() { vec3 p = position;
       p += vec3(sin(uTime * 0.6 + p.z), sin(uTime * 0.9 + p.x) * 0.5, cos(uTime * 0.5 + p.x)) * 0.8;
       vA = uNight * (0.35 + 0.65 * pow(0.5 + 0.5 * sin(uTime * 1.7 + position.x * 9.0), 2.0));
       vec4 v = modelViewMatrix * vec4(p, 1.0); gl_PointSize = uRows * projectionMatrix[1][1] * 0.0758 / -v.z; gl_Position = projectionMatrix * v; }`,
     fragmentShader: 'uniform sampler2D uMap; varying float vA; void main() { gl_FragColor = vec4(vec3(0.95, 1.0, 0.5), 1.0) * texture2D(uMap, gl_PointCoord).a * vA; }',
   });
-  const p = new THREE.Points(g, m);
+  const p = new T.Points(g, m);
   p.frustumCulled = false;
   return p;
 }

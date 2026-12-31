@@ -1,5 +1,5 @@
 // Every character and prop, built from primitives. No external model files.
-import * as THREE from './lib/three.min.js';
+import * as T from './lib/three.min.js';
 import {
   Builder, blob, box, cyl, cone, sph, ico, octa, torus, toon, paint, glowMat, seeThrough, halo, label, canvasTexture, shadowed, rng, smooth, U,
 } from './gfx.js';
@@ -7,7 +7,7 @@ import {
 const PI = Math.PI;
 export const INK = 0x22303a, IRON = 0x44606c, GOLD = 0xf2bd45, CORAL = 0xf0705a, TEAL = 0x2f7f8c, CREAM = 0xf6ead0, STONE = 0xb8b0a0, WOOD = 0x8a5a3a;
 
-const group = (...c) => { const g = new THREE.Group(); g.add(...c); return g; };
+const group = (...c) => { const g = new T.Group(); g.add(...c); return g; };
 const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
 
 /* ================= characters ================= */
@@ -19,8 +19,8 @@ export function sword() {
   b.add(sph(0.045, 8, 6), CORAL, [0, 0.12, 0.03]);
   b.add(cyl(0.028, 0.028, 0.18, 8), 0x2b4a63, [0, 0.02, 0]);
   b.add(sph(0.042, 8, 6), GOLD, [0, -0.08, 0]);
-  const m = b.mesh(), glow = new THREE.Group();
-  glow.add(at(new THREE.Mesh(box(0.13, 0.86, 0.07), glowMat(0x9fefff, 0.55, true)), 0, 0.56, 0), at(halo(0x8fe6ff, 0.9, 0.8), 0, 0.85, 0));
+  const m = b.mesh(), glow = new T.Group();
+  glow.add(at(new T.Mesh(box(0.13, 0.86, 0.07), glowMat(0x9fefff, 0.55, true)), 0, 0.56, 0), at(halo(0x8fe6ff, 0.9, 0.8), 0, 0.85, 0));
   glow.visible = false; m.add(glow); m.userData.glow = glow;
   return m;
 }
@@ -30,7 +30,7 @@ export function shield() {
   b.add(cyl(0.25, 0.25, 0.05, 20), 0x2b5f77, [0, 0, 0], [PI / 2, 0, 0]);
   b.add(torus(0.25, 0.028, 8, 24), GOLD);
   const m = b.mesh();
-  const face = new THREE.Mesh(new THREE.CircleGeometry(0.22, 24), new THREE.MeshToonMaterial({
+  const face = new T.Mesh(new T.CircleGeometry(0.22, 24), new T.MeshToonMaterial({
     map: label('{ }', { w: 128, h: 128, font: '700 74px Almendra, serif', color: '#f6ead0', bg: '#2b5f77' }),
   }));
   face.position.z = 0.028;
@@ -39,7 +39,7 @@ export function shield() {
 }
 
 export function hero() {
-  const root = new THREE.Group(), body = new THREE.Group();
+  const root = new T.Group(), body = new T.Group();
   root.add(body);
   const SKIN = 0xf0c09a, HAIR = 0x3a2820, TUNIC = [0x2c7f88, 0x3d9aa0], NAVY = 0x23344f;
 
@@ -58,7 +58,7 @@ export function hero() {
   h.add(sph(0.05, 8, 6), SKIN, [0.25, 0.17, 0.0], [0, 0, 0], [0.6, 1.1, 0.9]);
   h.add(sph(0.05, 8, 6), SKIN, [-0.25, 0.17, 0.0], [0, 0, 0], [0.6, 1.1, 0.9]);
   h.add(sph(0.036, 8, 6), 0xe6ab84, [0, 0.145, 0.245]);
-  h.add(new THREE.SphereGeometry(0.275, 40, 20, 0, PI * 2, 0, PI * 0.5), HAIR, [0, 0.215, -0.03], [-0.32, 0, 0], [1.02, 1.05, 1.02]);
+  h.add(new T.SphereGeometry(0.275, 40, 20, 0, PI * 2, 0, PI * 0.5), HAIR, [0, 0.215, -0.03], [-0.32, 0, 0], [1.02, 1.05, 1.02]);
   h.add(sph(0.2, 24, 16), HAIR, [0, 0.14, -0.1], [0, 0, 0], [1.18, 1, 0.9]);
   for (const [x, y, z, r, s] of [[-0.13, 0.41, 0.15, 0.5, 0.1], [0.0, 0.445, 0.165, 0.1, 0.115], [0.13, 0.415, 0.145, -0.4, 0.105], [0.06, 0.49, 0.02, -0.2, 0.12], [-0.09, 0.48, 0.03, 0.3, 0.12]]) {
     h.add(sph(s, 20, 14), HAIR, [x, y, z], [0.3, 0, r], [1.15, 0.6, 1.1]);
@@ -121,28 +121,28 @@ export function hero() {
 
 // A sailcloth: two curved panels on a wooden bar.
 export function glider() {
-  const g = new THREE.Group(), b = new Builder(), W = 1.35, n = 14;
+  const g = new T.Group(), b = new Builder(), W = 1.35, n = 14;
   b.add(cyl(0.025, 0.025, 0.95, 8), WOOD, [0, 0.05, 0], [0, 0, PI / 2]); for (const s of [-1, 1]) b.add(cyl(0.012, 0.012, 0.62, 5), 0xe3c488, [s * 0.62, 0.32, 0.02], [0, 0, s * -0.72]);
   g.add(b.mesh());
-  const P = [], C = [], I = [], c = new THREE.Color();
+  const P = [], C = [], I = [], c = new T.Color();
   for (let j = 0; j <= 6; j++) for (let i = 0; i <= n; i++) {
     const u = i / n * 2 - 1, v = j / 6, w = W * (1 - v * 0.35); P.push(u * w, 0.95 - u * u * 0.42 - v * 0.16 + Math.sin(v * PI) * 0.12, 0.5 - v * 1.05 - Math.abs(u) * 0.18);
     c.set(Math.abs(u) > 0.86 || j === 6 ? 0xc9972e : Math.floor((u + 1) * 3.5) % 2 ? 0xd05a46 : 0xd9ccb0); C.push(c.r, c.g, c.b);
     if (i < n && j < 6) { const a = j * (n + 1) + i; I.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); }
   }
-  const s = new THREE.BufferGeometry(); s.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); s.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); s.setIndex(I); s.computeVertexNormals();
-  const m = new THREE.Mesh(s, paint({ side: THREE.DoubleSide, rim: 0 })); m.castShadow = true; g.add(m); return g;
+  const s = new T.BufferGeometry(); s.setAttribute('position', new T.Float32BufferAttribute(P, 3)); s.setAttribute('color', new T.Float32BufferAttribute(C, 3)); s.setIndex(I); s.computeVertexNormals();
+  const m = new T.Mesh(s, paint({ side: T.DoubleSide, rim: 0 })); m.castShadow = true; g.add(m); return g;
 }
 
 // Chevrons that close in on whatever the hero has locked on to.
 export function reticle() {
   const arrows = (size, tip, base, half, line) => canvasTexture(size, size, (g) => { g.translate(size / 2, size / 2); g.lineJoin = 'round'; for (let i = 0; i < 4; i++) { g.rotate(PI / 2); g.beginPath(); g.moveTo(0, -tip); g.lineTo(-half, -base); g.lineTo(half, -base); g.closePath(); g.lineWidth = line; g.strokeStyle = '#1d2b33'; g.stroke(); g.fillStyle = '#ffd34d'; g.fill(); } });
   const map = arrows(128, 30, 54, 13, 7), wide = arrows(256, 92, 119, 14, 7); // the wide one goes around the Monolith
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, fog: false })); s.renderOrder = 9; s.visible = false; s.userData = { map, wide }; return s;
+  const s = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, fog: false })); s.renderOrder = 9; s.visible = false; s.userData = { map, wide }; return s;
 }
 
 // Hems hang so near the ground that their undersides stripe it: cast shadows from the outside.
-const robed = (m) => { m.material.shadowSide = THREE.FrontSide; return m; };
+const robed = (m) => { m.material.shadowSide = T.FrontSide; return m; };
 // Arms hang from the shoulder, with the hand 0.38 below it, so people can wave and gesture.
 const SKIN = 0xe3b48f;
 const arm = (sleeve, x, y, z, rest, cuff) => {
@@ -151,9 +151,9 @@ const arm = (sleeve, x, y, z, rest, cuff) => {
 };
 // Hair lies so close to the skin that a head shadows itself in stripes. It casts nothing;
 // a plain ball inside it throws the shadow instead.
-const ghost = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+const ghost = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const head = (b, y) => {
-  const m = b.mesh(), g = at(new THREE.Mesh(sph(0.17, 14, 10), ghost), 0, y, 0); m.castShadow = false; g.castShadow = true; m.add(g); return m;
+  const m = b.mesh(), g = at(new T.Mesh(sph(0.17, 14, 10), ghost), 0, y, 0); m.castShadow = false; g.castShadow = true; m.add(g); return m;
 };
 const lids = (x, y, z, r) => { const b = new Builder(); for (const s of [-1, 1]) b.add(sph(r, 10, 8), SKIN, [s * x, y, z]); const m = b.mesh(); m.castShadow = m.visible = false; return m; };
 export function sage() {
@@ -171,7 +171,7 @@ export function sage() {
   h.add(cone(0.23, 0.62, 30), [0x5b4a86, 0x8d78bd], [0, 1.58, -0.02], [-0.12, 0, 0]);
   b.add(cyl(0.03, 0.035, 1.6, 8), WOOD, [0.36, 0.8, 0.32]);
   const m = robed(b.mesh({ fresh: true }));
-  const orb = at(new THREE.Mesh(ico(0.1, 1), glowMat(0x9ff5e6)), 0.36, 1.68, 0.32);
+  const orb = at(new T.Mesh(ico(0.1, 1), glowMat(0x9ff5e6)), 0.36, 1.68, 0.32);
   const arms = [-1, 1].map((s) => arm(0x7a66a8, s * 0.208, 0.849, 0.011, [-0.7, 0, s * 0.35])), lid = lids(0.085, 1.15, 0.22, 0.028);
   m.add(orb, at(halo(0x6fe9d5, 0.8, 0.6), 0.36, 1.68, 0.32), ...arms, lid, head(h, 1.14));
   Object.assign(m.userData, { arms, lid, staff: true }); return m;
@@ -186,10 +186,10 @@ export function villager(shirt, hair, hat) {
     h.add(sph(0.05, 10, 8), 0xe3b48f, [s * 0.225, 0.99, 0], [0, 0, 0], [0.6, 1.1, 0.9]); h.add(sph(0.04, 16, 10), 0xe39a80, [s * 0.135, 0.955, 0.178], [0, s * 0.65, 0], [1, 0.7, 0.25]);
   }
   h.add(sph(0.23, 28, 20), 0xe3b48f, [0, 1.0, 0]);
-  h.add(sph(0.036, 16, 12), 0xd9987a, [0, 0.98, 0.225]); h.add(new THREE.TorusGeometry(0.05, 0.009, 5, 10, PI * 0.8), 0x8a4a3a, [0, 0.935, 0.214], [0.2, 0, PI * 1.1]);
+  h.add(sph(0.036, 16, 12), 0xd9987a, [0, 0.98, 0.225]); h.add(new T.TorusGeometry(0.05, 0.009, 5, 10, PI * 0.8), 0x8a4a3a, [0, 0.935, 0.214], [0.2, 0, PI * 1.1]);
   b.add(cyl(0.224, 0.236, 0.055, 32), 0x7a4b2c, [0, 0.55, 0]); b.add(box(0.075, 0.07, 0.03), GOLD, [0, 0.55, 0.232]);
   for (const s of [-1, 1]) h.add(sph(0.026, 14, 10), 0x2a211d, [s * 0.085, 1.03, 0.205]);
-  h.add(new THREE.SphereGeometry(0.25, 40, 20, 0, PI * 2, 0, PI * 0.52), hair, [0, 1.03, -0.025], [-0.35, 0, 0]);
+  h.add(new T.SphereGeometry(0.25, 40, 20, 0, PI * 2, 0, PI * 0.52), hair, [0, 1.03, -0.025], [-0.35, 0, 0]);
   if (hat) {
     h.add(cyl(0.24, 0.43, 0.075, 28), [0xd4ab4e, 0xf0d27c], [0, 1.165, 0], [-0.06, 0, 0]); h.add(cyl(0.15, 0.22, 0.17, 24), 0xe8c66b, [0, 1.27, 0]); h.add(sph(0.15, 20, 8), 0xe8c66b, [0, 1.35, 0], [0, 0, 0], [1, 0.3, 1]); h.add(cyl(0.225, 0.236, 0.05, 24), CORAL, [0, 1.215, 0]);
     b.add(torus(0.155, 0.038, 12, 48), CREAM, [0, 0.805, 0], [PI / 2, 0, 0]);
@@ -223,8 +223,8 @@ function newHen() {
 }
 
 export function bug(color = 0x7a3fa0) {
-  const root = new THREE.Group(), b = new Builder();
-  b.add(new THREE.SphereGeometry(0.42, 18, 10, 0, PI * 2, 0, PI * 0.5), [color, 0xb56bd6], [0, 0.17, 0], [0, 0, 0], [1, 0.95, 1.2]);
+  const root = new T.Group(), b = new Builder();
+  b.add(new T.SphereGeometry(0.42, 18, 10, 0, PI * 2, 0, PI * 0.5), [color, 0xb56bd6], [0, 0.17, 0], [0, 0, 0], [1, 0.95, 1.2]);
   b.add(cyl(0.41, 0.36, 0.09, 18), 0x3a2747, [0, 0.14, 0], [0, 0, 0], [1, 1, 1.2]);
   b.add(box(0.025, 0.02, 0.86), 0x3a2747, [0, 0.5, -0.06], [0, 0, 0], [1, 1, 0.8]);
   for (const [x, y, z, r] of [[0.2, 0.47, 0.1, 0.075], [-0.2, 0.47, 0.1, 0.075], [0.22, 0.42, -0.22, 0.065], [-0.22, 0.42, -0.22, 0.065]]) b.add(sph(r, 8, 6), 0xf7d76a, [x, y, z], [0, 0, 0], [1, 0.45, 1]);
@@ -249,12 +249,12 @@ export function bug(color = 0x7a3fa0) {
 
 // Lint, the guide: a mote of light with four wings.
 export function lint() {
-  const g = new THREE.Group();
-  const core = new THREE.Mesh(sph(0.085, 12, 10), glowMat(0xf2fffb));
+  const g = new T.Group();
+  const core = new T.Mesh(sph(0.085, 12, 10), glowMat(0xf2fffb));
   const glow = halo(0x7ff0de, 1.0, 0.85), wings = [];
   for (let i = 0; i < 4; i++) {
-    const s = i % 2 ? 1 : -1, w = new THREE.Mesh(new THREE.CircleGeometry(0.12, 10), glowMat(0xbdfbf0, 0.55));
-    w.material.side = THREE.DoubleSide; w.scale.set(0.55, i < 2 ? 1.2 : 0.85, 1);
+    const s = i % 2 ? 1 : -1, w = new T.Mesh(new T.CircleGeometry(0.12, 10), glowMat(0xbdfbf0, 0.55));
+    w.material.side = T.DoubleSide; w.scale.set(0.55, i < 2 ? 1.2 : 0.85, 1);
     w.geometry.translate(0, 0.13, 0); w.rotation.z = s * (i < 2 ? -0.8 : -2.1); wings.push(w); g.add(w);
   }
   g.add(core, glow);
@@ -270,11 +270,11 @@ export function slab(i, face) {
   b.add(box(w + 0.12, 0.12, w + 0.12), 0x8d8c94, [0, h / 2 - 0.06, 0]);
   for (let k = 0; k < 6; k++) b.add(box(0.3 + R() * 0.4, 0.12, 0.08), 0x4a4a55, [(R() - 0.5) * w * 0.7, (R() - 0.5) * 0.4, w / 2 * (k % 2 && !face ? 1 : -1)]);
   const m = b.mesh({ fresh: true, cutout: true, graze: true });
-  const glyph = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.1, w + 0.04), seeThrough(glowMat(SERVICES[i]))); m.add(glyph);
+  const glyph = new T.Mesh(new T.BoxGeometry(w + 0.04, 0.1, w + 0.04), seeThrough(glowMat(SERVICES[i]))); m.add(glyph);
   m.userData = { h, glyph };
   if (face) {
-    const lamp = seeThrough(new THREE.MeshBasicMaterial({ color: 0xffe08a })), dark = toon({ color: 0x2b2b33, cutout: true, rim: 0.1 }), z = w / 2;
-    const eyes = [-1, 1].map((s) => at(new THREE.Mesh(box(0.3, 0.24, 0.08), lamp), s * 0.4, 0.08, z + 0.03)), brows = [-1, 1].map((s) => at(new THREE.Mesh(box(0.56, 0.14, 0.16), dark), s * 0.38, 0.28, z + 0.03)), mouth = at(new THREE.Mesh(box(0.9, 0.12, 0.1), dark), 0, -0.22, z);
+    const lamp = seeThrough(new T.MeshBasicMaterial({ color: 0xffe08a })), dark = toon({ color: 0x2b2b33, cutout: true, rim: 0.1 }), z = w / 2;
+    const eyes = [-1, 1].map((s) => at(new T.Mesh(box(0.3, 0.24, 0.08), lamp), s * 0.4, 0.08, z + 0.03)), brows = [-1, 1].map((s) => at(new T.Mesh(box(0.56, 0.14, 0.16), dark), s * 0.38, 0.28, z + 0.03)), mouth = at(new T.Mesh(box(0.9, 0.12, 0.1), dark), 0, -0.22, z);
     m.add(...eyes, ...brows, mouth); m.userData.face = { lamp, eyes, brows, mouth, y: 0 };
   }
   return m;
@@ -282,9 +282,9 @@ export function slab(i, face) {
 
 // Small gold stars that circle a dazed head.
 export function daze() {
-  const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * PI / 5, r = i % 2 ? 0.11 : 0.25; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
-  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: false }), mat = seeThrough(glowMat(0xffd257)), root = new THREE.Group();
-  for (let i = 0; i < 4; i++) root.add(new THREE.Mesh(geo, mat));
+  const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * PI / 5, r = i % 2 ? 0.11 : 0.25; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
+  const geo = new T.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: false }), mat = seeThrough(glowMat(0xffd257)), root = new T.Group();
+  for (let i = 0; i < 4; i++) root.add(new T.Mesh(geo, mat));
   root.visible = false; return root;
 }
 
@@ -292,19 +292,19 @@ export function daze() {
 const GEMS = [0x9b6bff, 0xf08a3c, 0x7cc24a, 0x3f9be8, 0x2fbfa5, 0x4a6bd8, 0xf5a623, 0xa64ac9, 0xe04848, 0x58c7f0, 0xf26d9b, 0xb8d94a, 0x7f8ca8, 0xe8c04a];
 export const gemColor = (i) => GEMS[i % GEMS.length];
 export function gem(i) {
-  const m = shadowed(new THREE.Mesh(cyl(0.2, 0.2, 0.34, 6), toon({ color: gemColor(i), emissive: gemColor(i), glow: 0.35, rim: 0.9 })));
-  for (const s of [1, -1]) { const c = new THREE.Mesh(cone(0.2, 0.2, 6), m.material); c.position.y = s * 0.27; if (s < 0) c.rotation.x = PI; m.add(c); }
+  const m = shadowed(new T.Mesh(cyl(0.2, 0.2, 0.34, 6), toon({ color: gemColor(i), emissive: gemColor(i), glow: 0.35, rim: 0.9 })));
+  for (const s of [1, -1]) { const c = new T.Mesh(cone(0.2, 0.2, 6), m.material); c.position.y = s * 0.27; if (s < 0) c.rotation.x = PI; m.add(c); }
   const g = group(m); g.add(halo(gemColor(i), 1.3, 0.45));
   return g;
 }
 
 export const heartMesh = () => (heartModel ||= newHeart()).clone();
 function newHeart() {
-  const s = new THREE.Shape();
+  const s = new T.Shape();
   s.moveTo(0, -0.2); s.bezierCurveTo(-0.34, 0.03, -0.2, 0.3, 0, 0.13); s.bezierCurveTo(0.2, 0.3, 0.34, 0.03, 0, -0.2);
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2, curveSegments: 8 });
+  const g = new T.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2, curveSegments: 8 });
   g.translate(0, 0, -0.035);
-  return shadowed(new THREE.Mesh(g, toon({ color: 0xef4b5a, emissive: 0xef4b5a, glow: 0.3 })));
+  return shadowed(new T.Mesh(g, toon({ color: 0xef4b5a, emissive: 0xef4b5a, glow: 0.3 })));
 }
 
 // The three sigils are the three thirds of one ring; each holds its own glyph.
@@ -314,18 +314,18 @@ export const SIGILS = [
   { name: 'Sigil of Structure', glyph: '⌂', color: 0xf0705a },
 ];
 export function sigil(i) {
-  const g = new THREE.Group(), s = SIGILS[i];
+  const g = new T.Group(), s = SIGILS[i];
   const mat = toon({ color: s.color, emissive: s.color, glow: 0.35, rim: 0.8 });
   const gold = toon({ color: GOLD, emissive: 0x8a5a10, glow: 0.5, rim: 0.8 });
-  const arc = shadowed(new THREE.Mesh(torus(0.42, 0.075, 10, 20, PI * 2 / 3 - 0.14), gold));
+  const arc = shadowed(new T.Mesh(torus(0.42, 0.075, 10, 20, PI * 2 / 3 - 0.14), gold));
   arc.rotation.z = PI / 2 - PI / 3 + i * PI * 2 / 3 + 0.07;
   g.add(arc);
   const a = PI / 2 + i * PI * 2 / 3;
-  const stone = shadowed(new THREE.Mesh(octa(0.2), mat)); stone.scale.z = 0.5;
+  const stone = shadowed(new T.Mesh(octa(0.2), mat)); stone.scale.z = 0.5;
   stone.position.set(Math.cos(a) * 0.17, Math.sin(a) * 0.17, 0); g.add(stone);
   const h = halo(s.color, 1.7, 0.5); h.position.copy(stone.position); g.add(h);
   // Centred on its own mass when carried alone; the sanctum resets this.
-  g.userData.offset = new THREE.Vector3(-Math.cos(a) * 0.28, -Math.sin(a) * 0.28, 0);
+  g.userData.offset = new T.Vector3(-Math.cos(a) * 0.28, -Math.sin(a) * 0.28, 0);
   return g;
 }
 
@@ -335,14 +335,14 @@ export function projectItem(title) {
     case 'Pulse': // ultrasonic sensor
       b.add(box(0.72, 0.34, 0.07), 0x1f7a5c);
       for (const s of [-1, 1]) { b.add(cyl(0.13, 0.13, 0.17, 18), 0xd6dce0, [s * 0.2, 0, 0.11], [PI / 2, 0, 0]); b.add(cyl(0.1, 0.1, 0.02, 18), 0x39424a, [s * 0.2, 0, 0.2], [PI / 2, 0, 0]); }
-      for (const [i, c] of [[0, 0x59d36a], [1, 0xf7cf4a], [2, 0xf05a4a]]) extra.push(at(new THREE.Mesh(sph(0.03, 8, 6), glowMat(c)), -0.06 + i * 0.06, 0.13, 0.05));
+      for (const [i, c] of [[0, 0x59d36a], [1, 0xf7cf4a], [2, 0xf05a4a]]) extra.push(at(new T.Mesh(sph(0.03, 8, 6), glowMat(c)), -0.06 + i * 0.06, 0.13, 0.05));
       for (let i = 0; i < 4; i++) b.add(cyl(0.01, 0.01, 0.14, 5), GOLD, [-0.09 + i * 0.06, -0.22, 0]);
       break;
     case 'Versu': // a version tag
       b.add(box(0.5, 0.4, 0.07), 0xf0705a, [-0.06, 0, 0]);
       b.add(cyl(0.283, 0.283, 0.07, 4), 0xf0705a, [0.19, 0, 0], [PI / 2, 0, 0], [0.8, 1, 0.71]);
       b.add(torus(0.055, 0.018, 8, 16), CREAM, [0.25, 0, 0.04]);
-      extra.push(at(new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26), new THREE.MeshBasicMaterial({ map: label('v1.0', { w: 128, h: 80, font: '700 52px Almendra, serif' }), transparent: true })), -0.08, 0, 0.04));
+      extra.push(at(new T.Mesh(new T.PlaneGeometry(0.42, 0.26), new T.MeshBasicMaterial({ map: label('v1.0', { w: 128, h: 80, font: '700 52px Almendra, serif' }), transparent: true })), -0.08, 0, 0.04));
       break;
     case 'RetroSync': // a cartridge
       b.add(box(0.52, 0.5, 0.11), 0x8b8f9c, [0, 0.04, 0]); b.add(box(0.4, 0.12, 0.1), 0x6b6f7c, [0, -0.25, 0]);
@@ -368,17 +368,17 @@ export function chest() {
   for (const x of [-0.42, 0.42]) b.add(box(0.13, 0.58, 0.76), GOLD, [x, 0.3, 0]);
   b.add(box(1.14, 0.09, 0.76), GOLD, [0, 0.06, 0]);
   const l = new Builder();
-  l.add(new THREE.CylinderGeometry(0.36, 0.36, 1.1, 14, 1, false, 0, PI), [0x9a6238, 0x9a6238], [0, 0, 0.36], [0, 0, PI / 2]);
-  for (const x of [-0.42, 0.42]) l.add(new THREE.CylinderGeometry(0.385, 0.385, 0.13, 14, 1, false, 0, PI), GOLD, [x, 0, 0.36], [0, 0, PI / 2]);
+  l.add(new T.CylinderGeometry(0.36, 0.36, 1.1, 14, 1, false, 0, PI), [0x9a6238, 0x9a6238], [0, 0, 0.36], [0, 0, PI / 2]);
+  for (const x of [-0.42, 0.42]) l.add(new T.CylinderGeometry(0.385, 0.385, 0.13, 14, 1, false, 0, PI), GOLD, [x, 0, 0.36], [0, 0, PI / 2]);
   l.add(box(0.22, 0.24, 0.08), GOLD, [0, 0.02, 0.74]); l.add(sph(0.05, 8, 6), CORAL, [0, 0.03, 0.79]);
-  const root = group(b.mesh({ grain: true })), lid = at(group(l.mesh({ side: THREE.DoubleSide, grain: true })), 0, 0.575, -0.36);
+  const root = group(b.mesh({ grain: true })), lid = at(group(l.mesh({ side: T.DoubleSide, grain: true })), 0, 0.575, -0.36);
   // Light pours out while it is being opened.
-  const uA = { value: 0 }, shine = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.62, 1.5, 4, 1, true, PI / 4).scale(1, 1, 0.66).translate(0, 1.33, 0), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uA, uTime: U.uTime },
+  const uA = { value: 0 }, shine = new T.Mesh(new T.CylinderGeometry(1.15, 0.62, 1.5, 4, 1, true, PI / 4).scale(1, 1, 0.66).translate(0, 1.33, 0), new T.ShaderMaterial({
+    transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { uA, uTime: U.uTime },
     vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'varying vec2 vU; uniform float uA, uTime; void main() { float s = 0.6 + 0.25 * sin(vU.x * 50.0 + uTime * 1.3) + 0.15 * sin(vU.x * 94.0 - uTime * 1.9); gl_FragColor = vec4(1.0, 0.80, 0.36, pow(max(0.0, 1.0 - vU.y), 1.7) * 0.62 * s * uA); }',
   }));
-  const hoard = at(new THREE.Mesh(box(0.98, 0.02, 0.6), glowMat(0xffd76a, 0.99)), 0, 0.585, 0), warm = at(halo(0xffc766, 2.6, 0), 0, 0.8, 0.1);
+  const hoard = at(new T.Mesh(box(0.98, 0.02, 0.6), glowMat(0xffd76a, 0.99)), 0, 0.585, 0), warm = at(halo(0xffc766, 2.6, 0), 0, 0.8, 0.1);
   const glow = (k) => { uA.value = k; hoard.material.opacity = k; warm.material.opacity = k * 0.55; shine.visible = hoard.visible = warm.visible = k > 0.001; }; glow(0); root.add(shine, hoard, warm);
   return { root, lid, glow };
 }
@@ -388,7 +388,7 @@ export function rays() {
   const map = canvasTexture(256, 256, (g) => {
     g.translate(128, 128); const R = rng(12); for (let i = 0; i < 14; i++) { const a = i * PI / 7 + (R() - 0.5) * 0.12, w = 0.07 + R() * 0.09, r = 92 + R() * 34, f = g.createRadialGradient(0, 0, 0, 0, 0, r); f.addColorStop(0, 'rgba(255,255,255,.95)'); f.addColorStop(0.45, 'rgba(255,255,255,.5)'); f.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = f; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, a - w, a + w); g.fill(); }
   });
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: 0xfff0b4, transparent: true, opacity: 0, depthWrite: false, fog: false })); s.visible = false; return s;
+  const s = new T.Sprite(new T.SpriteMaterial({ map, color: 0xfff0b4, transparent: true, opacity: 0, depthWrite: false, fog: false })); s.visible = false; return s;
 }
 
 export const windowMat = glowMat(0x4a6478); // tinted per time of day in world.js
@@ -396,8 +396,8 @@ export const windowMat = glowMat(0x4a6478); // tinted per time of day in world.j
 function roofGable(b, w, d, h, color, y, z = 0) {
   const s = Math.hypot(w / 2, h), a = Math.atan2(h, w / 2);
   for (const k of [-1, 1]) b.add(box(s + 0.35, 0.16, d + 0.6), [color, color], [k * (w / 4 + 0.06), y + h / 2, z], [0, 0, -k * a]);
-  const tri = new THREE.Shape(); tri.moveTo(-w / 2, 0); tri.lineTo(w / 2, 0); tri.lineTo(0, h);
-  b.add(new THREE.ExtrudeGeometry(tri, { depth: d, bevelEnabled: false }), 0xf0e2c4, [0, y, z - d / 2]);
+  const tri = new T.Shape(); tri.moveTo(-w / 2, 0); tri.lineTo(w / 2, 0); tri.lineTo(0, h);
+  b.add(new T.ExtrudeGeometry(tri, { depth: d, bevelEnabled: false }), 0xf0e2c4, [0, y, z - d / 2]);
 }
 
 export function house({ w = 5, d = 4.2, h = 2.5, roof = CORAL, chimney = true } = {}) {
@@ -435,7 +435,7 @@ export function house({ w = 5, d = 4.2, h = 2.5, roof = CORAL, chimney = true } 
     panes.push([x * (w / 2 + 0.055), 1.6, 0, PI / 2]);
   }
   const m = b.mesh({ graze: true, brick: 'worn', grain: true, tiles: true });
-  for (const [x, y, z, r, s = 1] of panes) { const p = at(new THREE.Mesh(s < 1 ? cyl(0.27, 0.27, 0.03, 16).rotateX(PI / 2) : box(0.72, 0.72, 0.03), windowMat), x, y, z); p.rotation.y = r; m.add(p); }
+  for (const [x, y, z, r, s = 1] of panes) { const p = at(new T.Mesh(s < 1 ? cyl(0.27, 0.27, 0.03, 16).rotateX(PI / 2) : box(0.72, 0.72, 0.03), windowMat), x, y, z); p.rotation.y = r; m.add(p); }
   return m;
 }
 
@@ -458,8 +458,8 @@ export function windmill() {
     for (let k = 0; k < 4; k++) s.add(box(1.15, 0.07, 0.1), WOOD, [0.6, 1.15 + k * 0.97, 0]);
   }
   s.at();
-  const sails = at(s.mesh({ side: THREE.DoubleSide }), 0, 6, 2.95);
-  root.add(sails, at(new THREE.Mesh(cyl(0.42, 0.42, 0.1, 14).rotateX(PI / 2), windowMat), 0, 4.2, 2.03));
+  const sails = at(s.mesh({ side: T.DoubleSide }), 0, 6, 2.95);
+  root.add(sails, at(new T.Mesh(cyl(0.42, 0.42, 0.1, 14).rotateX(PI / 2), windowMat), 0, 4.2, 2.03));
   root.userData.sails = sails;
   return root;
 }
@@ -479,12 +479,12 @@ export function lighthouse() {
   b.add(cone(1.5, 1.4, 24), [CORAL, 0xf58a74], [0, 15.1, 0]); b.add(sph(0.2, 8, 6), GOLD, [0, 15.9, 0]);
   b.add(box(1.3, 2.1, 0.5), 0x2b4a63, [0, 1.5, 2.05]); b.add(cyl(0.65, 0.65, 0.5, 16), 0x2b4a63, [0, 2.55, 2.05], [PI / 2, 0, 0]);
   const root = b.mesh({ brick: true, graze: true });
-  const lamp = at(new THREE.Mesh(sph(0.55, 16, 12), glowMat(0x5f6f7a)), 0, 13.6, 0);
+  const lamp = at(new T.Mesh(sph(0.55, 16, 12), glowMat(0x5f6f7a)), 0, 13.6, 0);
   const flare = at(halo(0xffe9a8, 9, 0), 0, 13.6, 0);
-  const beams = at(new THREE.Group(), 0, 13.6, 0);
+  const beams = at(new T.Group(), 0, 13.6, 0);
   for (const s of [0, PI]) {
-    const m = new THREE.Mesh(cyl(3.6, 0.35, 40, 20, true).translate(0, 20, 0).rotateX(PI / 2), new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uNight: U.uNight },
+    const m = new T.Mesh(cyl(3.6, 0.35, 40, 20, true).translate(0, 20, 0).rotateX(PI / 2), new T.ShaderMaterial({
+      transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { uNight: U.uNight },
       vertexShader: 'varying float vZ; void main() { vZ = position.z / 40.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'varying float vZ; uniform float uNight; void main() { gl_FragColor = vec4(1.0, 0.92, 0.66, pow(max(0.0, 1.0 - vZ), 1.6) * mix(0.16, 0.30, uNight)); }',
     }));
@@ -506,8 +506,8 @@ export function temple() {
     b.add(cyl(0.36, 0.44, 3.6, 24), S, [x, 2.4, 2.2]); b.add(box(1.0, 0.3, 1.0), D, [x, 4.3, 2.2]); b.add(box(1.0, 0.24, 1.0), D, [x, 0.75, 2.2]);
   }
   b.add(box(8.2, 0.65, 5.6), S, [0, 4.75, 0.2]);
-  const tri = new THREE.Shape(); tri.moveTo(-4.3, 0); tri.lineTo(4.3, 0); tri.lineTo(0, 1.9);
-  b.add(new THREE.ExtrudeGeometry(tri, { depth: 5.2, bevelEnabled: false }), S, [0, 5.05, -2.4]);
+  const tri = new T.Shape(); tri.moveTo(-4.3, 0); tri.lineTo(4.3, 0); tri.lineTo(0, 1.9);
+  b.add(new T.ExtrudeGeometry(tri, { depth: 5.2, bevelEnabled: false }), S, [0, 5.05, -2.4]);
   const R = rng(4);
   for (let i = 0; i < 26; i++) b.add(blob(0.3 + R() * 0.45, 1, 0.5, i, 0.6), [0x4c8a3f, 0x79b850], [(R() - 0.5) * 8, 5.1 + R() * 0.3, (R() - 0.5) * 5.4 + 0.2]);
   for (let i = 0; i < 10; i++) b.add(cyl(0.05, 0.02, 0.8 + R(), 5), 0x5f9f48, [(R() - 0.5) * 7.6, 4.3 - R() * 0.3, 2.95]);
@@ -522,11 +522,11 @@ export function temple() {
 }
 
 export function citadel() {
-  const b = new Builder(), W = [0xc9c2b4, 0xe6dfd0], T = 0x3a5a74;
+  const b = new Builder(), W = [0xc9c2b4, 0xe6dfd0], slate = 0x3a5a74;
   const tower = (x, z, r, h) => {
     b.add(cyl(r, r * 1.12, h, 40), W, [x, h / 2, z]); b.add(cyl(r * 1.17, r * 1.17, 3.2, 40), 0xb5ad9d, [x, -1.3, z]); b.add(cyl(r * 1.22, r * 1.05, 0.7, 40), 0xb5ad9d, [x, h, z]);
     for (let i = 0; i < 9; i++) b.add(box(0.42, 0.5, 0.35), 0xc9c2b4, [x + Math.cos(i / 9 * 6.28) * r * 1.12, h + 0.55, z + Math.sin(i / 9 * 6.28) * r * 1.12], [0, -i / 9 * 6.28 + PI / 2, 0]);
-    b.add(cone(r * 1.2, r * 2.1, 36), [T, 0x55809c], [x, h + r * 1.05 + 0.3, z]); b.add(cyl(0.05, 0.05, 1.5, 5), INK, [x, h + r * 2.1 + 0.8, z]);
+    b.add(cone(r * 1.2, r * 2.1, 36), [slate, 0x55809c], [x, h + r * 1.05 + 0.3, z]); b.add(cyl(0.05, 0.05, 1.5, 5), INK, [x, h + r * 2.1 + 0.8, z]);
     b.add(box(0.95, 0.5, 0.04), CORAL, [x + 0.5, h + r * 2.1 + 1.25, z]);
   };
   // Footings, for where the hill falls away behind it.
@@ -534,7 +534,7 @@ export function citadel() {
   b.add(box(15, 6, 4), W, [0, 3, -1]); b.add(box(15.4, 0.5, 4.4), 0xb5ad9d, [0, 6, -1]);
   for (let i = 0; i < 10; i++) b.add(box(0.85, 0.7, 0.5), 0xc9c2b4, [-6.75 + i * 1.5, 6.5, 0.95]);
   b.add(box(7, 11, 5), W, [0, 5.5, -3]); b.add(box(7.5, 0.6, 5.5), 0xb5ad9d, [0, 11, -3]);
-  b.add(cone(4.9, 4.2, 4), [T, 0x55809c], [0, 13.4, -3], [0, PI / 4, 0]);
+  b.add(cone(4.9, 4.2, 4), [slate, 0x55809c], [0, 13.4, -3], [0, PI / 4, 0]);
   tower(-7.5, 0, 1.7, 9); tower(7.5, 0, 1.7, 9); tower(-4, -5, 1.35, 13.5); tower(4, -5, 1.35, 13.5);
   b.add(box(3.1, 3.7, 0.5), 0x3a2b22, [0, 1.9, 1]); b.add(cyl(1.55, 1.55, 0.5, 18), 0x3a2b22, [0, 3.7, 1], [PI / 2, 0, 0]);
   for (let i = 0; i < 5; i++) b.add(box(0.1, 4.6, 0.12), GOLD, [-1.2 + i * 0.6, 2.4, 1.28]);
@@ -546,7 +546,7 @@ export function citadel() {
     b.add(box(1.0, 2.5, 0.05), [0xb8402f, 0xd95a48], [s * 2.95, 3.9, 1.08]); b.add(cone(0.7, 0.55, 4), 0xb8402f, [s * 2.95, 2.4, 1.08], [PI, PI / 4, 0], [1, 1, 0.05]); b.add(cyl(0.05, 0.05, 1.3, 8), GOLD, [s * 2.95, 5.2, 1.14], [0, 0, PI / 2]); b.add(octa(0.26), GOLD, [s * 2.95, 4.05, 1.11], [0, 0, 0], [0.8, 1.2, 0.2]);
   }
   const root = b.mesh({ brick: true, graze: true, tiles: true });
-  for (const [x, y, z] of [[-1.8, 8, -0.46], [0, 8, -0.46], [1.8, 8, -0.46], [-4.6, 4, 1.02], [4.6, 4, 1.02]]) { root.add(at(new THREE.Mesh(box(0.6, 1.3, 0.06), windowMat), x, y, z)); }
+  for (const [x, y, z] of [[-1.8, 8, -0.46], [0, 8, -0.46], [1.8, 8, -0.46], [-4.6, 4, 1.02], [4.6, 4, 1.02]]) { root.add(at(new T.Mesh(box(0.6, 1.3, 0.06), windowMat), x, y, z)); }
   return root;
 }
 
@@ -560,7 +560,7 @@ export function sanctum() {
     b.add(cyl(0.24, 0.3, 3.4, 22), S, [x, 2.3, z]); b.add(box(0.72, 0.22, 0.72), 0xb5ad9d, [x, 4.05, z], [0, -a, 0]);
   }
   b.add(cyl(4.05, 4.05, 0.5, 64), 0xc9c0ae, [0, 4.4, 0]);
-  b.add(new THREE.SphereGeometry(3.7, 56, 20, 0, PI * 2, 0, PI / 2), [0x2f7f8c, 0x63b9b8], [0, 4.6, 0], [0, 0, 0], [1, 0.72, 1]);
+  b.add(new T.SphereGeometry(3.7, 56, 20, 0, PI * 2, 0, PI / 2), [0x2f7f8c, 0x63b9b8], [0, 4.6, 0], [0, 0, 0], [1, 0.72, 1]);
   // Copper seams over the dome, held by a gilded band and collar.
   for (let i = 0; i < 12; i++) b.add(torus(3.7, 0.075, 6, 22, PI / 2), [0x2a7180, 0x4ea6a8], [0, 4.6, 0], [0, (i + 0.5) / 12 * PI * 2, 0], [1, 0.72, 1]);
   b.add(torus(3.74, 0.1, 8, 56), GOLD, [0, 4.72, 0], [PI / 2, 0, 0]); b.add(cyl(0.42, 0.62, 0.22, 20), GOLD, [0, 7.26, 0]);
@@ -573,16 +573,16 @@ export function sanctum() {
   });
   const locks = SIGILS.map((s, i) => {
     const a = PI / 2 + i * PI * 2 / 3;
-    const m = at(new THREE.Mesh(cyl(0.2, 0.2, 0.12, 18).rotateX(PI / 2), toon({ color: 0x56646b, fresh: true })), Math.cos(a) * 0.42, 2.35 + Math.sin(a) * 0.42, 3.0); root.add(m); return m;
+    const m = at(new T.Mesh(cyl(0.2, 0.2, 0.12, 18).rotateX(PI / 2), toon({ color: 0x56646b, fresh: true })), Math.cos(a) * 0.42, 2.35 + Math.sin(a) * 0.42, 3.0); root.add(m); return m;
   });
-  const ring = at(shadowed(new THREE.Mesh(torus(0.66, 0.06, 8, 30), toon({ color: GOLD }))), 0, 2.35, 2.99); root.add(ring);
+  const ring = at(shadowed(new T.Mesh(torus(0.66, 0.06, 8, 30), toon({ color: GOLD }))), 0, 2.35, 2.99); root.add(ring);
   // What the doors hide: one glowing page, floating in warm light.
-  const page = at(new THREE.Group(), 0, 2.5, 3.0), sheet = canvasTexture(256, 340, (g) => {
+  const page = at(new T.Group(), 0, 2.5, 3.0), sheet = canvasTexture(256, 340, (g) => {
     g.fillStyle = '#fff6dc'; g.fillRect(0, 0, 256, 340); g.strokeStyle = '#c99a3a'; g.lineWidth = 7; g.strokeRect(13, 13, 230, 314);
-    SIGILS.forEach((s, i) => { const a = -PI / 2 + i * PI * 2 / 3; g.fillStyle = new THREE.Color(s.color).getStyle(); g.beginPath(); g.arc(128 + Math.cos(a) * 24, 82 + Math.sin(a) * 24, 17, 0, PI * 2); g.fill(); });
+    SIGILS.forEach((s, i) => { const a = -PI / 2 + i * PI * 2 / 3; g.fillStyle = new T.Color(s.color).getStyle(); g.beginPath(); g.arc(128 + Math.cos(a) * 24, 82 + Math.sin(a) * 24, 17, 0, PI * 2); g.fill(); });
     g.fillStyle = '#6d5a3c'; for (let i = 0; i < 8; i++) g.fillRect(40, 146 + i * 20, i % 4 === 3 ? 104 : 176, 7);
   });
-  page.add(at(halo(0xffd890, 3.4, 0.85), 0, 0, -0.02), new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.2), new THREE.MeshBasicMaterial({ map: sheet, side: THREE.DoubleSide })));
+  page.add(at(halo(0xffd890, 3.4, 0.85), 0, 0, -0.02), new T.Mesh(new T.PlaneGeometry(0.9, 1.2), new T.MeshBasicMaterial({ map: sheet, side: T.DoubleSide })));
   page.visible = false; root.add(page);
   root.userData = { doors, locks, ring, page };
   return root;
@@ -597,7 +597,7 @@ export function stele(glyph, color = '#e9fff2') {
   b.add(box(1.46, 0.14, 0.58), 0xa8a598, [0, 0.33, 0]);
   const R = rng(glyph.length * 9 + 4); boulder(b, R, 0.27, 0.75, [-0.68, 0.24, 0.42]); boulder(b, R, 0.19, 0.8, [0.66, 0.22, 0.45]); boulder(b, R, 0.12, 0.8, [0.42, 0.2, 0.55]);
   const m = b.mesh({ cutout: true, stone: true });
-  const f = at(new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), seeThrough(new THREE.MeshBasicMaterial({ map: label(glyph, { w: 256, h: 256, font: '700 112px Almendra, serif', color, edge: '#4a4638' }), transparent: true }))), 0, 1.75, 0.22);
+  const f = at(new T.Mesh(new T.PlaneGeometry(1.15, 1.15), seeThrough(new T.MeshBasicMaterial({ map: label(glyph, { w: 256, h: 256, font: '700 112px Almendra, serif', color, edge: '#4a4638' }), transparent: true }))), 0, 1.75, 0.22);
   m.add(f);
   return m;
 }
@@ -607,11 +607,11 @@ export function crystal(glyph, color = 0x8ff0c4) {
   b.add(cyl(0.6, 0.78, 0.5, 8), 0x8c8a80, [0, 0.2, 0]); b.add(cyl(0.4, 0.5, 0.6, 8), 0xaaa798, [0, 0.7, 0]);
   const root = b.mesh();
   const mat = toon({ color: 0x6b7a82, emissive: color, glow: 0.08, rim: 0.9, fresh: true });
-  const c = at(shadowed(new THREE.Mesh(octa(0.5), mat)), 0, 1.75, 0); c.scale.set(0.75, 1.15, 0.75);
+  const c = at(shadowed(new T.Mesh(octa(0.5), mat)), 0, 1.75, 0); c.scale.set(0.75, 1.15, 0.75);
   const h = at(halo(color, 3, 0), 0, 1.75, 0);
   root.add(c, h);
   if (glyph) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTexture(128, 128, (g) => { g.fillStyle = '#1d3440'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.strokeStyle = '#8ff0c4'; g.lineWidth = 6; g.stroke(); g.fillStyle = '#fff'; g.font = '700 80px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(glyph, 64, 68); }), transparent: true, depthWrite: false }));
+    const s = new T.Sprite(new T.SpriteMaterial({ map: canvasTexture(128, 128, (g) => { g.fillStyle = '#1d3440'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.strokeStyle = '#8ff0c4'; g.lineWidth = 6; g.stroke(); g.fillStyle = '#fff'; g.font = '700 80px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(glyph, 64, 68); }), transparent: true, depthWrite: false }));
     s.position.y = 3.0; s.scale.setScalar(1.15); root.add(s);
   }
   const lit = (on) => { mat.color.set(on ? color : 0x6b7a82); mat.emissiveIntensity = on ? 0.6 : 0.08; h.material.opacity = on ? 0.7 : 0; };
@@ -620,8 +620,8 @@ export function crystal(glyph, color = 0x8ff0c4) {
 }
 
 export function relay() {
-  const root = new THREE.Group();
-  const ring = at(shadowed(new THREE.Mesh(torus(1.15, 0.09, 8, 32), toon({ color: 0x8ca0aa, emissive: 0x4fb4e8, glow: 0.05, fresh: true }))), 0, 1.4, 0);
+  const root = new T.Group();
+  const ring = at(shadowed(new T.Mesh(torus(1.15, 0.09, 8, 32), toon({ color: 0x8ca0aa, emissive: 0x4fb4e8, glow: 0.05, fresh: true }))), 0, 1.4, 0);
   const b = new Builder(); b.add(cyl(0.5, 0.65, 0.35, 10), 0x8c8a80, [0, 0.1, 0]);
   const h = at(halo(0x4fc3ff, 3.6, 0), 0, 1.4, 0);
   root.add(ring, b.mesh(), h);
@@ -665,8 +665,8 @@ export function milestone(text, i) {
   const b = new Builder(), h = 1.1 + i * 0.35;
   b.add(box(1.2, 1, 0.7), 0x8c8a80, [0, -0.295, 0]); b.add(box(0.95, h, 0.4), [0xb0a999, 0xd8d1c0], [0, h / 2 + 0.2, 0]); b.add(cyl(0.475, 0.475, 0.38, 18), 0xd8d1c0, [0, h + 0.2, 0], [PI / 2, 0, 0]);
   const m = b.mesh({ cutout: true, stone: true });
-  const sign = at(new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.6), seeThrough(new THREE.MeshBasicMaterial({ map: label(text, { w: 384, h: 256, font: '700 112px Almendra, serif', color: '#fff' }), transparent: true }))), 0, h - 0.02, 0.21);
-  const ink = new THREE.Color(0x3a4a52), pale = new THREE.Color(0xf6ecd2); sign.onBeforeRender = () => sign.material.color.lerpColors(ink, pale, U.uNight.value); // dark on the bright stone, pale at night
+  const sign = at(new T.Mesh(new T.PlaneGeometry(0.9, 0.6), seeThrough(new T.MeshBasicMaterial({ map: label(text, { w: 384, h: 256, font: '700 112px Almendra, serif', color: '#fff' }), transparent: true }))), 0, h - 0.02, 0.21);
+  const ink = new T.Color(0x3a4a52), pale = new T.Color(0xf6ecd2); sign.onBeforeRender = () => sign.material.color.lerpColors(ink, pale, U.uNight.value); // dark on the bright stone, pale at night
   m.add(sign);
   return m;
 }
@@ -679,8 +679,8 @@ export function arcade() { // a sea-worn game cabinet for RetroSync
   b.add(blob(0.5, 1, 0.5, 2, 0.6), 0x6fae48, [-0.9, 0.2, 0.7]); b.add(blob(0.4, 1, 0.5, 9, 0.6), 0x5a9a42, [1, 0.2, 0.3]);
   const m = b.mesh({ cutout: true });
   const c = document.createElement('canvas'); c.width = 64; c.height = 48;
-  const tex = new THREE.CanvasTexture(c); tex.magFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace;
-  const s = at(new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.25), seeThrough(new THREE.MeshBasicMaterial({ map: tex }))), -0.06, 2.4, 0.6); s.rotation.set(-0.05, 0, 0.06); m.add(s);
+  const tex = new T.CanvasTexture(c); tex.magFilter = T.NearestFilter; tex.colorSpace = T.SRGBColorSpace;
+  const s = at(new T.Mesh(new T.PlaneGeometry(1.7, 1.25), seeThrough(new T.MeshBasicMaterial({ map: tex }))), -0.06, 2.4, 0.6); s.rotation.set(-0.05, 0, 0.06); m.add(s);
   const g = c.getContext('2d'), cols = ['#59d38a', '#f2bd45', '#f0705a', '#4fb4e8'];
   // A tiny attract mode: marching bugs and a paddle.
   m.userData.tick = (t) => {
@@ -695,7 +695,7 @@ export function arcade() { // a sea-worn game cabinet for RetroSync
 export function postbox() {
   const b = new Builder();
   b.add(cyl(0.13, 0.17, 1.1, 8), WOOD, [0, 0.55, 0]); b.add(box(0.95, 0.5, 0.6), CORAL, [0, 1.3, 0]);
-  b.add(new THREE.CylinderGeometry(0.3, 0.3, 0.95, 16, 1, false, 0, PI), CORAL, [0, 1.55, 0], [0, 0, PI / 2]);
+  b.add(new T.CylinderGeometry(0.3, 0.3, 0.95, 16, 1, false, 0, PI), CORAL, [0, 1.55, 0], [0, 0, PI / 2]);
   b.add(box(0.5, 0.06, 0.02), INK, [0, 1.45, 0.305]); b.add(box(0.05, 0.4, 0.05), GOLD, [0.52, 1.7, 0]); b.add(box(0.05, 0.16, 0.24), GOLD, [0.52, 1.85, 0.1]);
   return b.mesh({ grain: true });
 }
@@ -703,13 +703,13 @@ export function postbox() {
 export function signpost(text) {
   const b = new Builder(); b.add(cyl(0.07, 0.09, 1.5, 7), WOOD, [0, 0.7, 0]); b.add(box(1.5, 0.62, 0.1), [0x9a6238, 0xb57a4a], [0, 1.35, 0.05]);
   const m = b.mesh({ grain: true });
-  m.add(at(new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.58), new THREE.MeshBasicMaterial({ map: label(text, { w: 320, h: 128, font: '700 50px Almendra, serif', color: '#fff3d6' }), transparent: true })), 0, 1.35, 0.105));
+  m.add(at(new T.Mesh(new T.PlaneGeometry(1.4, 0.58), new T.MeshBasicMaterial({ map: label(text, { w: 320, h: 128, font: '700 50px Almendra, serif', color: '#fff3d6' }), transparent: true })), 0, 1.35, 0.105));
   return m;
 }
 
 export function lantern() {
   const b = new Builder(); b.add(cyl(0.06, 0.09, 2.3, 7), IRON, [0, 1.1, 0]); b.add(cyl(0.13, 0.17, 0.3, 7), IRON, [0, 0.1, 0]); b.add(box(0.7, 0.07, 0.07), IRON, [0.25, 2.25, 0]); b.add(box(0.05, 0.42, 0.05), IRON, [0.17, 2.1, 0], [0, 0, -0.75]); b.add(cone(0.24, 0.2, 4), IRON, [0.5, 2.1, 0], [0, PI / 4, 0]); b.add(box(0.26, 0.05, 0.26), IRON, [0.5, 1.68, 0]);
-  const m = b.mesh(); m.add(at(new THREE.Mesh(box(0.2, 0.3, 0.2), windowMat), 0.5, 1.86, 0));
+  const m = b.mesh(); m.add(at(new T.Mesh(box(0.2, 0.3, 0.2), windowMat), 0.5, 1.86, 0));
   const h = at(halo(0xffc35a, 4, 0), 0.5, 1.86, 0); m.add(h); m.userData.halo = h;
   return m;
 }
@@ -755,7 +755,7 @@ export function leafTexture(kind) {
 
 // Scatters leaf cards over the surface of a set of clumps.
 function cards(clumps, size, seed) {
-  const R = rng(seed), P = [], N = [], C = [], K = [], UV = [], a = new THREE.Color(), b = new THREE.Color(), c = new THREE.Color();
+  const R = rng(seed), P = [], N = [], C = [], K = [], UV = [], a = new T.Color(), b = new T.Color(), c = new T.Color();
   for (const k of clumps) for (let i = 0; i < k.n; i++) {
     let x, y, z, nx, ny, nz, t;
     if (k.cone) { t = Math.pow(R(), 0.72); const an = R() * 6.28, r = k.r * t * (0.86 + R() * 0.16); x = Math.cos(an) * r; z = Math.sin(an) * r; y = k.y + k.h * (1 - t); nx = Math.cos(an) * 0.8; nz = Math.sin(an) * 0.8; ny = 0.6; t = 1 - t * 0.85; }
@@ -764,8 +764,8 @@ function cards(clumps, size, seed) {
     const s = size * (0.75 + R() * 0.5), rot = R() * 6.28;
     for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { P.push(x, y, z); N.push(nx, ny, nz); C.push(c.r, c.g, c.b); K.push((u - 0.5) * s, (v - 0.5) * s, rot); UV.push(u, v); }
   }
-  const g = new THREE.BufferGeometry();
-  for (const [n, d, s] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['corner', K, 3], ['uv', UV, 2]]) g.setAttribute(n, new THREE.Float32BufferAttribute(d, s));
+  const g = new T.BufferGeometry();
+  for (const [n, d, s] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['corner', K, 3], ['uv', UV, 2]]) g.setAttribute(n, new T.Float32BufferAttribute(d, s));
   return g;
 }
 const OAK = [[0x3f8f3c, 0xa6d85c], [0x35803a, 0x8fcb52]], PINK = [[0xdc7a99, 0xffd0da], [0xcf6a8b, 0xfbbccb]];
@@ -794,9 +794,9 @@ export function treeGeo(kind) {
 export function bushGeo() { const b = new Builder(); b.add(sph(0.34, 8, 6), [0x2c6e34, 0x5fa544], [0, 0.32, 0]); b.add(sph(0.2, 8, 6), [0x2c6e34, 0x5fa544], [0.42, 0.22, 0.15]); return b.geometry(); }
 // A boulder split along flat planes, with its edges worn pale. On land moss settles on top; at sea the foot is dark and wet.
 function boulder(b, R, r, squash, at, sea) {
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), n = 17, P = [];
+  const V3 = (x, y, z) => new T.Vector3(x, y, z), n = 17, P = [];
   for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 2, a = i * 2.39996 + R() * 0.7, s = Math.sqrt(1 - y * y); P.push({ n: V3(Math.cos(a) * s, y + (R() - 0.5) * 0.3, Math.sin(a) * s).normalize(), h: r * (0.78 + R() * 0.2) }); }
-  const c = new THREE.Color(), lo = new THREE.Color(sea ? 0x4d4f58 : 0x7c736e), hi = new THREE.Color(sea ? 0xa39f9c : 0xb9afa3), moss = new THREE.Color(0x7fb04a), pale = new THREE.Color(0xd9d0c2), nn = V3(), up = V3(0, 1, 0);
+  const c = new T.Color(), lo = new T.Color(sea ? 0x4d4f58 : 0x7c736e), hi = new T.Color(sea ? 0xa39f9c : 0xb9afa3), moss = new T.Color(0x7fb04a), pale = new T.Color(0xd9d0c2), nn = V3(), up = V3(0, 1, 0);
   const tri = (vs, ns, cs) => { for (let i = 0; i < 3; i++) { b.pos.push(vs[i].x + at[0], vs[i].y * squash + at[1], vs[i].z + at[2]); nn.copy(ns[i]); nn.y /= squash; nn.normalize(); b.nor.push(nn.x, nn.y, nn.z); b.col.push(cs[i].r, cs[i].g, cs[i].b); } };
   for (const p of P) {
     const u = V3().crossVectors(Math.abs(p.n.y) > 0.9 ? V3(1, 0, 0) : up, p.n).normalize(), w = V3().crossVectors(p.n, u), o = p.n.clone().multiplyScalar(p.h);
@@ -808,7 +808,7 @@ function boulder(b, R, r, squash, at, sea) {
     }
     if (f.length < 3) continue;
     const mid = f.reduce((s, v) => s.add(v), V3()).divideScalar(f.length), tone = (R() - 0.5) * 0.24, green = !sea && p.n.y > 0.72;
-    const shade = (v) => { const k = Math.min(1, Math.max(0, v.y / r * 0.5 + 0.5)); return new THREE.Color().lerpColors(lo, hi, sea ? smooth(0.42, 0.72, k + tone * 0.4) : k + tone).lerp(moss, green ? 0.85 : 0); };
+    const shade = (v) => { const k = Math.min(1, Math.max(0, v.y / r * 0.5 + 0.5)); return new T.Color().lerpColors(lo, hi, sea ? smooth(0.42, 0.72, k + tone * 0.4) : k + tone).lerp(moss, green ? 0.85 : 0); };
     const inner = f.map((v) => { const d = V3().subVectors(mid, v), l = d.length(); return v.clone().addScaledVector(d, Math.min(0.4, r * 0.055 / l)); }), worn = f.map((v) => v.clone().normalize().lerp(p.n, 0.4).normalize());
     f.forEach((v, i) => {
       const j = (i + 1) % f.length, a = shade(inner[i]), d = shade(inner[j]), rim = (x) => c.copy(shade(x)).lerp(pale, green ? 0.15 : sea ? 0.22 : 0.45).clone(), ea = rim(v), eb = rim(f[j]);

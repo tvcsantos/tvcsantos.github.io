@@ -1,5 +1,5 @@
 // Places everything on the island, owns the colliders and the time of day.
-import * as THREE from './lib/three.min.js';
+import * as T from './lib/three.min.js';
 import { U, damp, dampAngle, lerp, rng, noise, smooth, paint, leafMats } from './gfx.js';
 import { height, ground, pathDist, buildTerrain, buildGrass, buildSea, buildLaps, buildSky, buildFireflies, BRIDGE } from './terrain.js';
 import * as M from './models.js';
@@ -7,7 +7,7 @@ import { buildLife } from './life.js';
 
 const PI = Math.PI;
 // Keyframes of the light across one day, by hour.
-const hex = (...h) => h.map((v) => new THREE.Color(v));
+const hex = (...h) => h.map((v) => new T.Color(v));
 const KEYS = [
   // hour, sun, zenith, horizon, sun halo, sky fill, ground fill, cloud lit, cloud shade, sun power, fill power, night
   [0, ...hex(0x9db8ff, 0x060b22, 0x1a2850, 0x24386c, 0x7090dc, 0x324674, 0x2c3c66, 0x111a38), 1.35, 1.75, 1],
@@ -34,7 +34,7 @@ const SPARE = [[-4, 58], [52, -8], [-44, -24], [42, 38], [-42, 16], [32, 56], [-
 
 export function buildWorld(scene, cv, quality) {
   const colliders = [], anims = [], refs = {};
-  const statics = new THREE.Group(); scene.add(statics);
+  const statics = new T.Group(); scene.add(statics);
   const circle = (x, z, r) => { const c = { x, z, r }; colliders.push(c); return c; };
   const rect = (x, z, hw, hd, rot = 0) => colliders.push({ x, z, hw, hd, c: Math.cos(rot), s: Math.sin(rot) });
 
@@ -116,11 +116,11 @@ export function buildWorld(scene, cv, quality) {
 
   // Repeated scenery comes in patches, so the ones out of view are never drawn.
   const inst = (geo, list, opts, cast = true) => {
-    const mat = paint(opts), mt = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), patches = new Map();
+    const mat = paint(opts), mt = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), patches = new Map();
     list.forEach((it, i) => { const key = list.length > 24 ? `${Math.floor(it[0] / 36)},${Math.floor(it[2] / 36)}` : ''; if (!patches.has(key)) patches.set(key, []); patches.get(key).push(i); });
     return [...patches.values()].map((ids) => {
-      const m = new THREE.InstancedMesh(geo, mat, ids.length); m.userData.ids = ids;
-      ids.forEach((id, i) => { const [x, y, z, r, s] = list[id]; m.setMatrixAt(i, mt.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(0, r, 0)), new THREE.Vector3(s, s, s))); });
+      const m = new T.InstancedMesh(geo, mat, ids.length); m.userData.ids = ids;
+      ids.forEach((id, i) => { const [x, y, z, r, s] = list[id]; m.setMatrixAt(i, mt.compose(new T.Vector3(x, y, z), q.setFromEuler(e.set(0, r, 0)), new T.Vector3(s, s, s))); });
       m.castShadow = cast; m.receiveShadow = true; m.computeBoundingSphere(); m.boundingSphere.radius += 0.6; statics.add(m); return m;
     });
   };
@@ -175,7 +175,7 @@ export function buildWorld(scene, cv, quality) {
   }
   for (let i = 0; i < 26; i++) { const a = i / 26 * 6.28, q = 94 + R() * 44, d = q > 116 ? q + 22 : q; const x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.hypot(x - 65, z - 63) > 22) { const s = 1.5 + R() * 3.5; reefs.push([x, -0.6, z, R() * 6, s]); circle(x, z, s * 0.72); } }
   inst(M.rockGeo(), rocks, {}); inst(M.rockGeo(true), reefs, {}); inst(M.bushGeo(), bushes, { sway: 0.03, cutout: 'core' }); leaves(M.leafGeo('bush', dense), bushes, 'leaf', 0.03);
-  const fm = inst(M.flowerGeo(), flowers.filter(([x, , z]) => steep(x, z) < 0.7), { sway: 0.06, petals: true }, false), tint = new THREE.Color();
+  const fm = inst(M.flowerGeo(), flowers.filter(([x, , z]) => steep(x, z) < 0.7), { sway: 0.06, petals: true }, false), tint = new T.Color();
   for (const m of fm) m.userData.ids.forEach((id, i) => m.setColorAt(i, tint.set([0xffffff, 0xffd34d, 0xf58fb0, 0x8fb4ff, 0xff8a6a][id % 5])));
 
   /* ---------- ground, sea, sky, light ---------- */
@@ -187,13 +187,13 @@ export function buildWorld(scene, cv, quality) {
   scene.add(buildFireflies());
   anims.push(buildLife(scene, { blossoms: lists.blossom, quality }));
 
-  const sun = new THREE.DirectionalLight(0xffffff, 2.6), hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1.5);
+  const sun = new T.DirectionalLight(0xffffff, 2.6), hemi = new T.HemisphereLight(0xffffff, 0x888888, 1.5);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(quality.low ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 150 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.13;
   scene.add(sun, sun.target, hemi);
-  scene.fog = new THREE.Fog(0xffffff, 60, 330);
+  scene.fog = new T.Fog(0xffffff, 60, 330);
 
   let hour = 9.5, goal = null;
   function light() {

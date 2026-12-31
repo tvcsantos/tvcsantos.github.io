@@ -1,16 +1,16 @@
 // Shared look: toon materials, the uniforms they all read, and a small builder
 // that merges coloured primitives into one geometry per model.
-import * as THREE from './lib/three.min.js';
+import * as T from './lib/three.min.js';
 
 export const U = {
   uTime: { value: 0 },
   uRows: { value: 800 }, // height of the picture in pixels, so points keep their size on any screen
-  uHero: { value: new THREE.Vector3() },
-  uCam: { value: new THREE.Vector3() },
+  uHero: { value: new T.Vector3() },
+  uCam: { value: new T.Vector3() },
   uNight: { value: 0 },
-  uSun: { value: new THREE.Vector3(0.5, 0.7, 0.4).normalize() },
-  uSunCol: { value: new THREE.Color() }, uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() },
-  uGlow: { value: new THREE.Color() }, uCloudL: { value: new THREE.Color() }, uCloudS: { value: new THREE.Color() },
+  uSun: { value: new T.Vector3(0.5, 0.7, 0.4).normalize() },
+  uSunCol: { value: new T.Color() }, uZen: { value: new T.Color() }, uHor: { value: new T.Color() },
+  uGlow: { value: new T.Color() }, uCloudL: { value: new T.Color() }, uCloudS: { value: new T.Color() },
 };
 
 // Shadows of clouds drifting over the island. Every lit material uses this.
@@ -54,10 +54,10 @@ export function noise(x, y) {
 export const fbm = (x, y) => noise(x, y) * 0.55 + noise(x * 2.1 + 9, y * 2.1 + 3) * 0.3 + noise(x * 4.3 + 1, y * 4.3 + 7) * 0.15;
 
 /* ---------- materials ---------- */
-const ramp = new THREE.DataTexture(new Uint8Array([
+const ramp = new T.DataTexture(new Uint8Array([
   92, 92, 92, 255, 176, 176, 176, 255, 255, 255, 255, 255, 255, 255, 255, 255,
 ]), 4, 1);
-ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
+ramp.minFilter = ramp.magFilter = T.NearestFilter;
 ramp.needsUpdate = true;
 
 // How far a tree rooted at a spot stays visible: 0 when it stands between the hero and the camera.
@@ -164,10 +164,10 @@ function patch(mat, { sway = 0, cutout = false, rim = 0, leaf = 0, brick = false
 
 const cache = new Map();
 export function toon(opts = {}) {
-  const { color = 0xffffff, sway = 0, cutout = false, rim = 0.35, emissive = 0, glow = 1, vertexColors = false, side = THREE.FrontSide, fresh = false, brick = false, graze = false, grain = false, tiles = false, petals = false, stone = false } = opts;
+  const { color = 0xffffff, sway = 0, cutout = false, rim = 0.35, emissive = 0, glow = 1, vertexColors = false, side = T.FrontSide, fresh = false, brick = false, graze = false, grain = false, tiles = false, petals = false, stone = false } = opts;
   const key = JSON.stringify([color, sway, cutout, rim, emissive, glow, vertexColors, side, brick, graze, grain, tiles, petals, stone]);
   if (!fresh && cache.has(key)) return cache.get(key);
-  const m = patch(new THREE.MeshToonMaterial({ color, gradientMap: ramp, vertexColors, side, emissive, emissiveIntensity: glow }), { sway, cutout, rim, brick, graze, grain, tiles, petals, stone });
+  const m = patch(new T.MeshToonMaterial({ color, gradientMap: ramp, vertexColors, side, emissive, emissiveIntensity: glow }), { sway, cutout, rim, brick, graze, grain, tiles, petals, stone });
   if (!fresh) cache.set(key, m);
   return m;
 }
@@ -176,15 +176,15 @@ export const paint = (opts = {}) => toon({ vertexColors: true, ...opts });
 // Lets a flat-coloured part dissolve together with the solid one it sits on.
 export const seeThrough = (mat) => patch(mat, { cutout: true });
 // Flat glowing colour that ignores the lights (windows, crystals, magic).
-export const glowMat = (color, opacity = 1, additive = false) => new THREE.MeshBasicMaterial({
+export const glowMat = (color, opacity = 1, additive = false) => new T.MeshBasicMaterial({
   color, transparent: opacity < 1 || additive, opacity, depthWrite: !(opacity < 1 || additive),
-  blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, side: additive ? THREE.DoubleSide : THREE.FrontSide,
+  blending: additive ? T.AdditiveBlending : T.NormalBlending, side: additive ? T.DoubleSide : T.FrontSide,
 });
 
 // Foliage cards: the lit material plus a matching one for the shadow pass.
 export function leafMats(map, sway, whole) {
-  const m = patch(new THREE.MeshToonMaterial({ gradientMap: ramp, vertexColors: true, map, alphaTest: 0.5 }), { sway, rim: 0, leaf: whole ? 'whole' : 'part' });
-  const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.5 });
+  const m = patch(new T.MeshToonMaterial({ gradientMap: ramp, vertexColors: true, map, alphaTest: 0.5 }), { sway, rim: 0, leaf: whole ? 'whole' : 'part' });
+  const d = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map, alphaTest: 0.5 });
   d.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uTime: U.uTime });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 corner; uniform float uTime;')
@@ -196,22 +196,22 @@ export function leafMats(map, sway, whole) {
 }
 
 /* ---------- geometry ---------- */
-export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-export const cyl = (rt, rb, h, n = 12, open = false) => new THREE.CylinderGeometry(rt, rb, h, n, 1, open);
-export const cone = (r, h, n = 10) => new THREE.ConeGeometry(r, h, n);
-export const sph = (r, w = 14, h = 10) => new THREE.SphereGeometry(r, w, h);
-export const ico = (r, d = 0) => new THREE.IcosahedronGeometry(r, d);
-export const octa = (r) => new THREE.OctahedronGeometry(r);
-export const torus = (r, t, a = 8, b = 20, arc = Math.PI * 2) => new THREE.TorusGeometry(r, t, a, b, arc);
+export const box = (w, h, d) => new T.BoxGeometry(w, h, d);
+export const cyl = (rt, rb, h, n = 12, open = false) => new T.CylinderGeometry(rt, rb, h, n, 1, open);
+export const cone = (r, h, n = 10) => new T.ConeGeometry(r, h, n);
+export const sph = (r, w = 14, h = 10) => new T.SphereGeometry(r, w, h);
+export const ico = (r, d = 0) => new T.IcosahedronGeometry(r, d);
+export const octa = (r) => new T.OctahedronGeometry(r);
+export const torus = (r, t, a = 8, b = 20, arc = Math.PI * 2) => new T.TorusGeometry(r, t, a, b, arc);
 
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
+const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler();
 export function matrix(p = [0, 0, 0], r = [0, 0, 0], s = 1) {
-  const sc = Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(s, s, s);
-  return new THREE.Matrix4().compose(new THREE.Vector3(...p), _q.setFromEuler(_e.set(...r)).clone(), sc);
+  const sc = Array.isArray(s) ? new T.Vector3(...s) : new T.Vector3(s, s, s);
+  return new T.Matrix4().compose(new T.Vector3(...p), _q.setFromEuler(_e.set(...r)).clone(), sc);
 }
 
 export class Builder {
-  constructor() { this.pos = []; this.nor = []; this.col = []; this.stack = new THREE.Matrix4(); }
+  constructor() { this.pos = []; this.nor = []; this.col = []; this.stack = new T.Matrix4(); }
 
   // Draw the following parts relative to this placement.
   at(p, r, s) { this.stack = matrix(p, r, s); return this; }
@@ -225,9 +225,9 @@ export class Builder {
     const local = g.attributes.position.array.slice();
     g.applyMatrix4(_m);
     const P = g.attributes.position.array, N = g.attributes.normal.array;
-    const a = new THREE.Color(Array.isArray(color) ? color[0] : color);
-    const b = new THREE.Color(Array.isArray(color) ? color[1] : color);
-    const c = new THREE.Color();
+    const a = new T.Color(Array.isArray(color) ? color[0] : color);
+    const b = new T.Color(Array.isArray(color) ? color[1] : color);
+    const c = new T.Color();
     for (let i = 0; i < P.length; i += 3) {
       this.pos.push(P[i], P[i + 1], P[i + 2]);
       this.nor.push(N[i], N[i + 1], N[i + 2]);
@@ -238,21 +238,21 @@ export class Builder {
   }
 
   geometry() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new T.Float32BufferAttribute(this.nor, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(this.col, 3));
     return g;
   }
 
-  mesh(opts = {}) { return shadowed(new THREE.Mesh(this.geometry(), paint(opts))); }
+  mesh(opts = {}) { return shadowed(new T.Mesh(this.geometry(), paint(opts))); }
 }
 
 export function shadowed(m, cast = true, receive = true) { m.castShadow = cast; m.receiveShadow = receive; return m; }
 
 // Lumpy blob for foliage and boulders: same vertices stay welded.
 export function blob(r, detail, amount, seed, squash = 1) {
-  const g = new THREE.IcosahedronGeometry(r, detail);
+  const g = new T.IcosahedronGeometry(r, detail);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -276,8 +276,8 @@ export function canvasTexture(w, h, draw) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
+  const t = new T.CanvasTexture(c);
+  t.colorSpace = T.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
 }
@@ -293,7 +293,7 @@ export function glowTexture() {
   });
 }
 export function halo(color, size, opacity = 1) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  const s = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color, transparent: true, opacity, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
   s.scale.setScalar(size);
   return s;
 }
@@ -332,9 +332,9 @@ function comparesDepth() {
 // The shadow kind to use. Without depth comparison, the plain kind gives hard,
 // blocky edges, so blend the neighbouring texels here instead.
 export function shadowType() {
-  if (comparesDepth()) return THREE.PCFShadowMap;
-  THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('shadow = step( shadowCoord.z, depth );', `shadow = 0.0;
+  if (comparesDepth()) return T.PCFShadowMap;
+  T.ShaderChunk.shadowmap_pars_fragment = T.ShaderChunk.shadowmap_pars_fragment.replace('shadow = step( shadowCoord.z, depth );', `shadow = 0.0;
     vec2 at = shadowCoord.xy * shadowMapSize - 1.0, k = fract(at); vec3 kx = vec3(1.0 - k.x, 1.0, k.x) * 0.5, ky = vec3(1.0 - k.y, 1.0, k.y) * 0.5;
     for (int i = 0; i < 9; i++) shadow += step(shadowCoord.z, textureLod(shadowMap, (floor(at) + 0.5 + vec2(i % 3, i / 3)) / shadowMapSize, 0.0).r) * kx[i % 3] * ky[i / 3];`);
-  return THREE.BasicShadowMap;
+  return T.BasicShadowMap;
 }

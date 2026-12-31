@@ -17,23 +17,65 @@ The CV is served in two printable versions, both built from the same data:
 - `/print-full`: two pages, rendered to `/assets/docs/resume-full.pdf`. Not linked anywhere;
   share the URL directly.
 
-## The adventure version
+## Games
 
-`/quest/` is a small Zelda-inspired 3D adventure built with [three.js](https://threejs.org): the
-same CV as an island to explore. It reads `_data/data.yml` too, so there is nothing extra to edit
-when a job or project changes. The newest three `experiences` hold the three sigils, `education`
-fills the standing stones, `projects` fill the chests and `stack` becomes the gems.
+The CV can also be played. Every game has its own route, `/play/<game>/`, and `/play/` lists them all.
+To add one:
 
-- Page: [`quest.html`](quest.html). Code, styles and fonts: [`assets/quest`](assets/quest).
-- All models, textures and sound are generated in code; there are no asset files to manage.
-  The one picture, [`share.jpg`](assets/quest/share.jpg), is a screenshot of the game for link previews.
-- three.js is vendored and tree-shaken. After using a new three.js class, or to upgrade, run
-  `scripts/vendor-three-quest.sh [version]` (needs Node).
-- Controls: WASD or arrows, Space (hold for a wide spin), Q to lock on and guard, Shift to roll, Z and C to turn,
-  E to interact; M, J and O open the map, journal and settings. Gamepads and touch work too.
+1. Create `_games/<game>.html` with the page's markup. Its front matter sets the `title`,
+   `description`, `cta` (the homepage button while it is the only game), `order` in the list,
+   and optionally `theme_color` and `font` (a file in the game's `fonts/` to preload).
+2. Put everything else in `assets/games/<game>/`: `main.js` (an ES module), `style.scss` (starting
+   with empty front matter) and `cover.jpg` (1200x630, for the list and link previews).
+3. For three.js, import `./lib/three.min.js` (as `T`, or by name) and run
+   [`scripts/vendor-three.sh <game>`](scripts/vendor-three.sh) to build a trimmed copy into the
+   game's `lib/`. Run it again after using a new three.js class, or to upgrade.
+
+[`_layouts/game.html`](_layouts/game.html) adds the `<head>`, loads the style and script, and puts the
+CV from `_data/data.yml` in `#cv-data` as JSON. Games share one `localStorage`, so save under the
+game's own name.
+
+### Career quest
+
+A small 3D creature-collecting RPG built with [three.js](https://threejs.org), in
+[`assets/games/career-quest`](assets/games/career-quest). The map, dialogue, badges and creatures are
+generated from the data: a new job adds a new stop on the road, a new `stack` item adds a creature to
+catch. To give a stack item its own creature, add an entry to
+[`creatures.js`](assets/games/career-quest/creatures.js); otherwise it gets a generic one.
+The music is synthesised from the note lists in [`music.js`](assets/games/career-quest/music.js).
+
+### Super Tiago
+
+A side-scrolling 3D platform game in the spirit of the classic ones, in
+[`assets/games/super-tiago`](assets/games/super-tiago). Characters, art, sounds and music are all
+original and generated in code. The worlds come from the data:
+
+- Degrees are power-ups in the first world.
+- Each job is a world. Its `tags` become `{ }` blocks, and a job with several `roles` gets a
+  promotion halfway through. A new job adds a world.
+- Each project is a stop in the last world. To give one a hands-on exhibit, add it to `EXHIBITS`
+  in [`levels.js`](assets/games/super-tiago/levels.js) and
+  [`exhibits.js`](assets/games/super-tiago/exhibits.js); otherwise it gets a plain one.
+- The main `stack` fills a secret room under the first world. Every world hides three medals, and
+  the current job ends with a boss.
+- Every 50 coins buy a coffee (one size up) or, at full size, a star. A run that skips no world
+  counts towards the visitor's best time.
+
+It plays with a keyboard, touch or a gamepad. Devices that are too slow drop resolution first, then
+the glow and blur. `cover.jpg` is a screenshot of the title.
+
+### The Legend of Tiago
+
+A small Zelda-inspired 3D adventure, in [`assets/games/legend-of-tiago`](assets/games/legend-of-tiago):
+the CV as an island to explore. All models, textures and sound are original and generated in code. The
+newest three `experiences` hold the three sigils, `education` fills the standing stones, `projects` fill
+the chests and `stack` becomes the gems.
+
+- Controls: WASD or arrows, Space (hold for a wide spin), Q to lock on and guard, Shift to roll, Z and C
+  to turn, E to interact; M, J and O open the map, journal and settings. Gamepads and touch work too.
 - Low graphics detail is picked for touch devices and slow machines, and can be changed in Settings.
-- Progress and settings are kept in the visitor's `localStorage`. Add `?debug` for a `window.quest` handle and
-  `?touch` to force the touch controls.
+- Add `?debug` for a `window.quest` handle and `?touch` to force the touch controls. `cover.jpg` is a
+  screenshot of the game.
 
 ## Running locally
 
@@ -59,5 +101,16 @@ make pdf       # build, then render both CV PDFs into _site/assets/docs/ (needs 
   [`_data/icons.yml`](_data/icons.yml) (CC BY 4.0).
 - Font: [Roboto](https://github.com/googlefonts/roboto-classic), self-hosted in
   [`assets/fonts`](assets/fonts) (SIL OFL 1.1, see [`LICENSE`](assets/fonts/LICENSE)).
-- `/quest/`: [three.js](https://threejs.org) 0.188.0 (MIT, see [`LICENSE`](assets/quest/lib/three.LICENSE));
-  Almendra and Alegreya Sans, self-hosted (SIL OFL 1.1, see [`LICENSE`](assets/quest/fonts/LICENSE)).
+- Career quest font: [Fredoka](https://github.com/hafontia/Fredoka-One), self-hosted in
+  [`fonts`](assets/games/career-quest/fonts) (SIL OFL 1.1, see [`LICENSE`](assets/games/career-quest/fonts/LICENSE)).
+- Career quest 3D engine: [three.js](https://threejs.org) 0.188.0, bundled in
+  [`lib`](assets/games/career-quest/lib) (MIT, see [`three.LICENSE`](assets/games/career-quest/lib/three.LICENSE)).
+- Super Tiago font: [Lilita One](https://fonts.google.com/specimen/Lilita+One), self-hosted in
+  [`fonts`](assets/games/super-tiago/fonts) (SIL OFL 1.1, see [`LICENSE`](assets/games/super-tiago/fonts/LICENSE)).
+- Super Tiago 3D engine: [three.js](https://threejs.org) 0.188.0, bundled in
+  [`lib`](assets/games/super-tiago/lib) (MIT, see [`three.LICENSE`](assets/games/super-tiago/lib/three.LICENSE)).
+- The Legend of Tiago fonts: [Almendra](https://fonts.google.com/specimen/Almendra) and
+  [Alegreya Sans](https://fonts.google.com/specimen/Alegreya+Sans), self-hosted in
+  [`fonts`](assets/games/legend-of-tiago/fonts) (SIL OFL 1.1, see [`LICENSE`](assets/games/legend-of-tiago/fonts/LICENSE)).
+- The Legend of Tiago 3D engine: [three.js](https://threejs.org) 0.188.0, bundled in
+  [`lib`](assets/games/legend-of-tiago/lib) (MIT, see [`three.LICENSE`](assets/games/legend-of-tiago/lib/three.LICENSE)).

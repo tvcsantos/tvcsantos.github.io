@@ -1,6 +1,6 @@
 // The Legend of Tiago: game loop, quest logic and CV content.
 // All facts come from _data/data.yml, embedded in the page as #cv-data.
-import * as THREE from './lib/three.min.js';
+import * as T from './lib/three.min.js';
 import { U, shadowType, seeThrough, clamp, damp, dampAngle, angleDiff, lerp, smooth, halo } from './gfx.js';
 import { ground, deck, pathDist, PLACES } from './terrain.js';
 import { buildWorld, GEM_SPOTS, BUG_SPOTS, HEISEN_SPOTS, RACE_SPOTS, HEN_SPOTS } from './world.js';
@@ -11,15 +11,15 @@ import { audio } from './audio.js';
 import { Post } from './post.js';
 import { UI, el } from './ui.js';
 
-const $ = (id) => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
+const $ = (id) => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), PI = Math.PI;
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 /* ================= CV ================= */
 const raw = JSON.parse($('cv-data').textContent);
-const me = raw.sidebar, first = me.name.split(' ')[0];
+const me = raw, first = me.name.split(' ')[0];
 const byAge = (a) => [...a].reverse(); // the data lists newest first
 const cv = {
-  about: raw['career-profile'], jobs: byAge(raw.experiences), edu: byAge(raw.education), projects: raw.projects.assignments, stack: me.stack.map((s) => s.item).slice(0, GEM_SPOTS.length),
+  about: raw.about, jobs: byAge(raw.experiences), edu: byAge(raw.education), projects: raw.projects.assignments, stack: me.stack.map((s) => s.item).slice(0, GEM_SPOTS.length),
 };
 cv.quests = cv.jobs.slice(-3); // the island has three sigils
 
@@ -46,7 +46,7 @@ const autoLow = touch || (navigator.hardwareConcurrency || 8) <= 4, quality = { 
 document.body.classList.toggle('is-touch', touch);
 
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
-const SAVE = 'quest-save';
+const SAVE = 'legend-of-tiago';
 const fresh = () => ({ sword: false, sigils: [false, false, false], edu: [], projects: [], gems: [], slabs: 0, seen: {}, done: false });
 // Takes only what has the expected shape, so a damaged save cannot lock anyone out.
 const kind = (v) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);
@@ -62,7 +62,7 @@ const persist = () => {
   store.set(SAVE, JSON.stringify(out));
 };
 const have = () => save.sigils.filter(Boolean).length;
-const prefs = merge({ sound: store.get('quest-sound') !== 'off', music: 55, camera: 100, invert: false, detail: 'auto' }, 'quest-settings');
+const prefs = merge({ sound: store.get('legend-of-tiago-sound') !== 'off', music: 55, camera: 100, invert: false, detail: 'auto' }, 'legend-of-tiago-settings');
 prefs.music = clamp(prefs.music, 0, 100); prefs.camera = clamp(prefs.camera, 40, 200);
 if (prefs.detail !== 'auto') quality.low = prefs.detail === 'low';
 
@@ -71,15 +71,15 @@ audio.set(prefs.sound); audio.music(prefs.music / 100);
 
 // If anything breaks before the island is up, say so instead of loading forever.
 const broken = () => { if (!$('start').disabled || $('start').hidden) return; $('start').hidden = true; document.querySelector('.title-text').textContent = 'The island could not be raised here. The plain CV has everything in it.'; };
-removeEventListener('error', window.lost); addEventListener('error', broken); addEventListener('unhandledrejection', broken);
+removeEventListener('error', window.lost, true); addEventListener('error', broken); addEventListener('unhandledrejection', broken);
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' }); } catch { fail(); }
+try { renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' }); } catch { fail(); }
 function fail() { $('start').hidden = true; document.querySelectorAll('.keys, .keys-touch').forEach((k) => { k.hidden = true; }); document.querySelector('.title-text').textContent = 'This browser cannot draw the 3D island. The plain CV has everything in it.'; throw new Error('WebGL unavailable'); }
 
 const tune = { n: 0, sum: 0, was: 0, from: 0, done: false };
 let dpr = Math.min(devicePixelRatio || 1, quality.low ? 1.5 : 1.75);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = shadowType();
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.2, 900);
+const scene = new T.Scene(), camera = new T.PerspectiveCamera(50, 1, 0.2, 900);
 const post = new Post(renderer, quality);
 const tall = () => innerWidth / innerHeight < 0.8;
 function resize() { U.uRows.value = innerHeight * dpr; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); post.size(Math.round(innerWidth * dpr), Math.round(innerHeight * dpr)); camera.aspect = innerWidth / innerHeight; camera.fov = tall() ? 62 : 50; camera.updateProjectionMatrix(); }
@@ -135,10 +135,10 @@ function updateCamera(dt, t) {
   if (!game.started) {
     const a = calm ? 0.35 : 0.35 + Math.sin(t * 0.05) * 0.35; look = V(-9 * (innerWidth / innerHeight > 1 ? 1 : 0), 6, -6); pos = V(Math.sin(a) * 66, 25 + Math.sin(t * 0.08) * (calm ? 0 : 3), 6 + Math.cos(a) * 66); if (!cam.set) { cam.set = true; camera.position.copy(pos); cam.look.copy(look); } k = 99;
   } else if (cam.cine) { pos = cam.cine.pos; look = cam.cine.look; k = 3.6; } else {
-    const T = game.lock, air = hero.gliding;
-    if (T && t - cam.touchedAt > 0.7) cam.yaw += clamp(angleDiff(cam.yaw, Math.atan2(hero.pos.x - T.pos.x, hero.pos.z - T.pos.z) + 0.24) * (1 - Math.exp(-4.5 * dt)), -3.2 * dt, 3.2 * dt);
-    look = V(hero.pos.x, hero.pos.y + 1.25, hero.pos.z); const inArena = boss.active, d = cam.dist + (inArena ? 3 : 0) + (cam.far = damp(cam.far || 0, air ? 3.6 : T ? 0.6 : 0, 2.5, dt)), p = Math.min(1.25, cam.pitch + (inArena ? 0.12 : 0) + (cam.over = damp(cam.over || 0, inArena ? Math.max(0, 3 - boss.left) * 0.09 : 0, 2, dt))); // higher as the boss gets shorter, so the hero never hides its face
-    if (T && !inArena) look.lerp(V(T.pos.x, T.pos.y + 0.8, T.pos.z), 0.3);
+    const foe = game.lock, air = hero.gliding;
+    if (foe && t - cam.touchedAt > 0.7) cam.yaw += clamp(angleDiff(cam.yaw, Math.atan2(hero.pos.x - foe.pos.x, hero.pos.z - foe.pos.z) + 0.24) * (1 - Math.exp(-4.5 * dt)), -3.2 * dt, 3.2 * dt);
+    look = V(hero.pos.x, hero.pos.y + 1.25, hero.pos.z); const inArena = boss.active, d = cam.dist + (inArena ? 3 : 0) + (cam.far = damp(cam.far || 0, air ? 3.6 : foe ? 0.6 : 0, 2.5, dt)), p = Math.min(1.25, cam.pitch + (inArena ? 0.12 : 0) + (cam.over = damp(cam.over || 0, inArena ? Math.max(0, 3 - boss.left) * 0.09 : 0, 2, dt))); // higher as the boss gets shorter, so the hero never hides its face
+    if (foe && !inArena) look.lerp(V(foe.pos.x, foe.pos.y + 0.8, foe.pos.z), 0.3);
     if (inArena) look.lerp(V(boss.pos.x, look.y, boss.pos.z), 0.25);
     pos = V(look.x + Math.sin(cam.yaw) * Math.cos(p) * d, look.y + Math.sin(p) * d, look.z + Math.cos(cam.yaw) * Math.cos(p) * d);
     // With a building or a cliff right behind the hero, slide round to an open side.
@@ -199,7 +199,7 @@ $('t-attack').addEventListener('pointerdown', () => { holdBtn = true; if (!game.
 function padPages(p) {
   const top = ['scroll', 'menu'].map($).find((d) => d.open) || $('title');
   if (p.b && top.close) return top.close();
-  if (p.tab && top.id === 'menu') { const T = ['map', 'journal', 'settings'], i = T.findIndex((t) => !$(`page-${t}`).hidden); ui.tab(T[(i + p.tab + 3) % 3]); return $('menu-close').focus({ focusVisible: true }); }
+  if (p.tab && top.id === 'menu') { const names = ['map', 'journal', 'settings'], i = names.findIndex((t) => !$(`page-${t}`).hidden); ui.tab(names[(i + p.tab + 3) % 3]); return $('menu-close').focus({ focusVisible: true }); }
   const items = [...top.querySelectorAll('button, a, input, select')].filter((e) => !e.disabled && e.tabIndex >= 0 && e.offsetParent), i = items.indexOf(document.activeElement), on = items[i];
   if (p.a) { if (on && on.tagName !== 'SELECT') on.click(); else items[0]?.focus({ focusVisible: true }); return; }
   if (p.x && on && (on.type === 'range' || on.tagName === 'SELECT')) {
@@ -243,8 +243,8 @@ function updateCharge(dt) {
   else if (!held && hero.charge) hero.release(); else if (hero.state !== 'free') hero.charge = 0;
 }
 // With the whole stack collected, a sword swung at full health throws light.
-const shots = [], shotGeo = new THREE.RingGeometry(0.55, 0.95, 28, 1, PI * 0.15, PI * 0.7).rotateX(-PI / 2);
-function throwLight() { const m = new THREE.Mesh(shotGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 2.6, 2.8), transparent: true, side: THREE.DoubleSide, depthWrite: false })), y = hero.yaw; m.position.set(hero.pos.x + Math.sin(y), hero.pos.y + 0.85, hero.pos.z + Math.cos(y)); m.rotation.set(0.8, y + PI, 0, 'YXZ'); scene.add(m); shots.push({ m, y, t: 0, hit: new Set() }); audio.sfx('spin'); }
+const shots = [], shotGeo = new T.RingGeometry(0.55, 0.95, 28, 1, PI * 0.15, PI * 0.7).rotateX(-PI / 2);
+function throwLight() { const m = new T.Mesh(shotGeo, new T.MeshBasicMaterial({ color: new T.Color(1.6, 2.6, 2.8), transparent: true, side: T.DoubleSide, depthWrite: false })), y = hero.yaw; m.position.set(hero.pos.x + Math.sin(y), hero.pos.y + 0.85, hero.pos.z + Math.cos(y)); m.rotation.set(0.8, y + PI, 0, 'YXZ'); scene.add(m); shots.push({ m, y, t: 0, hit: new Set() }); audio.sfx('spin'); }
 function updateShots(dt) { for (const s of shots) { s.t += dt; s.m.position.x += Math.sin(s.y) * 16 * dt; s.m.position.z += Math.cos(s.y) * 16 * dt; s.m.position.y = damp(s.m.position.y, ground(s.m.position.x, s.m.position.z) + 0.85, 12, dt); s.m.material.opacity = 1 - smooth(0.5, 0.8, s.t); s.m.scale.setScalar(1 + s.t * 0.9); game.fx.emit(s.m.position, { n: 2, color: [0x9ff0ff, 0xffffff], speed: 0.9, up: 0.4, size: 0.16, life: 0.55, gravity: 0.8, spread: 0.7, glow: 1.8 }); for (const e of live()) if (!(e instanceof Hen) && !s.hit.has(e) && Math.hypot(e.pos.x - s.m.position.x, e.pos.z - s.m.position.z) < e.r + 0.8) { s.hit.add(e); e.hit(s.m.position, 1); } if (s.t > 0.8) { scene.remove(s.m); s.m.material.dispose(); s.done = true; } } for (let i = shots.length; i--;) if (shots[i].done) shots.splice(i, 1); }
 game.strike = (spin, big) => {
   const reach = big ? 3.1 : 1.95; if (!spin && hero.hp === hero.maxHp && save.gems.length >= cv.stack.length) throwLight();
@@ -298,13 +298,13 @@ function refresh() { ui.sigils(save.sigils); ui.gems(save.gems.length, cv.stack.
 
 /* ---------- sigils ---------- */
 const sigils = CHAPTERS.map((c, i) => {
-  const [x, z] = [[-51.8, -17.8], [58.8, -2], [0, -45]][i], m = new THREE.Group(), s = M.sigil(i); s.position.copy(s.userData.offset); m.add(s); m.position.set(x, ground(x, z) + 1.3, z); m.visible = false; const b = beam(M.SIGILS[i].color); b.position.set(x, ground(x, z), z); b.visible = false; scene.add(m, b); return { m, b, x, z, y: m.position.y, i };
+  const [x, z] = [[-51.8, -17.8], [58.8, -2], [0, -45]][i], m = new T.Group(), s = M.sigil(i); s.position.copy(s.userData.offset); m.add(s); m.position.set(x, ground(x, z) + 1.3, z); m.visible = false; const b = beam(M.SIGILS[i].color); b.position.set(x, ground(x, z), z); b.visible = false; scene.add(m, b); return { m, b, x, z, y: m.position.y, i };
 });
 function reveal(i) { const s = sigils[i], k = `solved${i}`; s.m.visible = s.b.visible = true; if (!save.seen[k]) { save.seen[k] = 1; persist(); } }
 async function takeSigil(i) {
   await scene_(async () => {
     const s = sigils[i], c = CHAPTERS[i]; s.m.visible = s.b.visible = false; save.sigils[i] = true; persist(); ui.sigils(save.sigils);
-    const held = new THREE.Group(), g = M.sigil(i); g.position.copy(g.userData.offset); held.add(g);
+    const held = new T.Group(), g = M.sigil(i); g.position.copy(g.userData.offset); held.add(g);
     hero.maxHp += 2; hero.heal(99);
     await receive(held, [`You found the ${M.SIGILS[i].name}! It remembers ${first}'s years at ${c.q.company}.`, 'It also brought you one more heart.']);
     await ui.scroll(pages.job(c.q)); hero.hold(null); lint.perch = null;
@@ -376,7 +376,7 @@ const things = [
     await ui.say('The elder', [`Ah, a visitor. This island is the career of ${me.name}, ${me.tagline}.`, 'Let me read you how the story starts.']);
     await ui.scroll(pages.about());
     await ui.say('The elder', ['Three places shaped that road, and each one keeps a sigil. Bring all three to the sanctum in the village.', 'There are bugs about, and it is unwise to go out without tools. Take this.']);
-    const s = M.sword(); s.scale.setScalar(1.15); s.position.y = 0; const g = new THREE.Group(); s.position.y = -0.35; g.add(s); save.sword = true; persist();
+    const s = M.sword(); s.scale.setScalar(1.15); s.position.y = 0; const g = new T.Group(); s.position.y = -0.35; g.add(s); save.sword = true; persist();
     await receive(g, ['You got the Debugger! ' + (touch ? 'Tap Swing' : 'Press Space or click') + ' to use it. Swing three times for a spin, or hold and let go for a bigger one.']); hero.hold(null); hero.equip(true);
     await ui.say('Lint', [touch ? 'Tap Target near a bug and I will hold on to it. Your shield stays up while I do.' : `Press ${caps.Q} near a bug and I will hold on to it. Your shield stays up while I do.`, `${HINTS[0]}. I'll float in that direction whenever you lose the path.`, touch ? 'Open the map to travel anywhere at once.' : 'Press M for the map if you would rather travel at once, or J for the journal.']);
   } },
@@ -389,7 +389,7 @@ const things = [
   { p: R.villagers[2].position, r: 2.5, label: 'Talk to the miller', run: async () => {
     const m = R.villagers[2]; face(m.position); talkShot(m.position);
     if (!save.glider) {
-      await ui.say('The miller', ['New sails for the mill, and one left over. You look light enough.']); const g = new THREE.Group(), s = M.glider(); s.scale.setScalar(0.75); s.position.y = -0.1; g.add(s); save.glider = true; persist();
+      await ui.say('The miller', ['New sails for the mill, and one left over. You look light enough.']); const g = new T.Group(), s = M.glider(); s.scale.setScalar(0.75); s.position.y = -0.1; g.add(s); save.glider = true; persist();
       await receive(g, ['You got the Sailcloth! Run off any high place and it opens by itself. ' + (touch ? 'Roll' : 'Shift') + ' folds it.']); hero.hold(null); face(m.position); talkShot(m.position);
       await ui.say('The miller', ['The edge of the Citadel terrace is the best spot. From there you can reach the village without touching the ground.']);
     }
@@ -418,11 +418,11 @@ async function sanctum() {
   if (!save.done && have() < cv.quests.length) { if (tall()) shot(V(2.2, 5.6, 22.5), V(0.3, 3.1, 12)); else shot(V(2.5, 5.4, 20), V(0, 4.6, 12)); await ui.say('', [`The door has three locks. ${have() ? `${have()} of them ${have() > 1 ? 'are' : 'is'} lit.` : 'None of them are lit.'}`, `${goal().t}.`]); return; }
   if (!save.done) {
     hero.place(0, 17.2, PI); world.gather(tall()); shot(V(0.4, 5.0, 24.2), V(0, tall() ? 4.6 : 6, 12)); audio.duck(6); await wait(0.6);
-    const g = new THREE.Group(), parts = [0, 1, 2].map((i) => { const s = M.sigil(i); g.add(s); return s; }); g.position.set(0, 6.4, 16); g.scale.setScalar(1.7); scene.add(g); const h = halo(0xfff0b8, 0.1, 1); g.add(h);
+    const g = new T.Group(), parts = [0, 1, 2].map((i) => { const s = M.sigil(i); g.add(s); return s; }); g.position.set(0, 6.4, 16); g.scale.setScalar(1.7); scene.add(g); const h = halo(0xfff0b8, 0.1, 1); g.add(h);
     await tween(2.2, (k) => { parts.forEach((s, i) => { const a = PI / 2 + i * PI * 2 / 3 + (1 - k) * 5, d = (1 - k) * 2.6; s.position.set(Math.cos(a) * d, Math.sin(a) * d, 0); s.rotation.z = (1 - k) * 5; }); h.scale.setScalar(0.1 + k * 1.9); h.material.opacity = 0.75; });
     audio.sfx('item'); game.shake(0.3); game.fx.emit(g.position, { n: 60, color: [0xfff3c4, 0xf2bd45, 0xffffff], speed: 6, up: 3, size: 0.13, life: 1.4, gravity: 2 }); await wait(1.4);
     audio.sfx('door'); await tween(1.8, (k) => { world.openSanctum(k); g.position.z = 16 - k * 3.5; g.position.y = 6.4 - k * 2; g.scale.setScalar(1.7 - k * 1); }); await wait(0.5); scene.remove(g); save.done = true; persist(); first_ = true;
-    party = 7; hero.hold(new THREE.Group()); audio.sfx('solved'); await wait(calm ? 1.5 : 3.4); hero.hold(null); face(R.sanctum.position);
+    party = 7; hero.hold(new T.Group()); audio.sfx('solved'); await wait(calm ? 1.5 : 3.4); hero.hold(null); face(R.sanctum.position);
   }
   await ui.say('', ['The sanctum holds a single page.']);
   const jobs = cv.quests.map((q) => el('li', {}, el('span', { textContent: q.company }), el('span', { textContent: q.time })));
@@ -462,12 +462,12 @@ async function openMenu(tab) {
 }
 for (const t of ['map', 'journal', 'settings']) $(`open-${t}`).onclick = () => openMenu(t);
 /* ---------- settings ---------- */
-const keep = () => store.set('quest-settings', JSON.stringify(prefs));
+const keep = () => store.set('legend-of-tiago-settings', JSON.stringify(prefs));
 const timeLabel = () => { $('set-time').textContent = world.night ? 'Skip to morning' : 'Skip to night'; };
 function skipTime() { world.skipTime(); timeLabel(); audio.sfx('chime', 1); }
 $('set-time').onclick = () => { $('menu').close(); skipTime(); }; $('menu').addEventListener('toggle', timeLabel); timeLabel();
 for (const [k, f] of Object.entries({
-  sound: () => { audio.set(prefs.sound); store.set('quest-sound', prefs.sound ? 'on' : 'off'); }, music: () => audio.music(prefs.music / 100), camera: null, invert: null,
+  sound: () => { audio.set(prefs.sound); store.set('legend-of-tiago-sound', prefs.sound ? 'on' : 'off'); }, music: () => audio.music(prefs.music / 100), camera: null, invert: null,
   detail: () => { quality.low = prefs.detail === 'auto' ? autoLow : prefs.detail === 'low'; post.detail(quality.low); dpr = Math.min(devicePixelRatio || 1, quality.low ? 1.5 : 1.75); resize(); },
 })) {
   const e = $(`set-${k}`), on = e.type === 'checkbox'; if (on) e.checked = prefs[k]; else e.value = prefs[k];
@@ -544,7 +544,7 @@ function step(real) {
   if (!game.busy) hero.lookAt = near?.p || null;
   updateCamera(real, t); U.uHero.value.copy(hero.pos); U.uCam.value.copy(game.started && (!cam.cine || Math.hypot(cam.look.x - hero.pos.x, cam.look.z - hero.pos.z) < 1.6) ? camera.position : V(hero.pos.x, hero.pos.y + 1.2, hero.pos.z + 0.01));
 }
-const led = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 1.5), seeThrough(new THREE.MeshBasicMaterial({ color: 0x59d36a }))), ledGlow = halo(0x59d36a, 3, 0); led.position.set(18.35, 4.4, 3); ledGlow.position.set(18.1, 4.4, 3); scene.add(led, ledGlow);
+const led = new T.Mesh(new T.BoxGeometry(0.1, 0.16, 1.5), seeThrough(new T.MeshBasicMaterial({ color: 0x59d36a }))), ledGlow = halo(0x59d36a, 3, 0); led.position.set(18.35, 4.4, 3); ledGlow.position.set(18.1, 4.4, 3); scene.add(led, ledGlow);
 
 // Put back what a saved game had already changed.
 const solved = (i) => { const now_ = !save.sigils[i] && !!save.seen[`solved${i}`]; if (now_) reveal(i); return now_ || save.sigils[i]; }; // its sigil may still be waiting

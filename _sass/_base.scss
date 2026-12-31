@@ -193,17 +193,24 @@ p {
       }
     }
   }
-  .quest-link {
-    display: inline-block;
-    margin-top: 16px;
-    padding: 6px 16px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 999px;
+}
+
+.hero-banner .play-link {
+  display: inline-block;
+  margin-top: 18px;
+  padding: 6px 16px;
+  font-weight: 500;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  transition: background 0.2s ease;
+  &:hover {
     color: var(--hero-text);
-    text-decoration: none;
-    &:hover {
-      background: rgba(255, 255, 255, 0.15);
-    }
+    background: rgba(255, 255, 255, 0.25);
+  }
+  &:focus-visible {
+    outline-color: var(--hero-text);
   }
 }
 
@@ -421,6 +428,37 @@ p {
     .item {
       margin-bottom: 15px;
     }
+  }
+}
+
+.games {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 30px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  a {
+    display: block;
+    color: var(--text-color);
+    text-decoration: none;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-bottom: 12px;
+    border-radius: 8px;
+  }
+  strong {
+    display: block;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--link-color);
+  }
+  a:hover strong {
+    color: var(--link-hover-color);
+    text-decoration: underline;
   }
 }
 

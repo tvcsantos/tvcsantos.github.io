@@ -1,0 +1,62 @@
+---
+title: Career quest
+description: Walk through my career as a small 3D creature-collecting RPG.
+cta: Play my career as an RPG
+order: 1
+theme_color: "#22333b"
+font: fredoka-latin-wght-normal.woff2
+---
+{%- assign me = site.data.data.sidebar -%}
+  <canvas id="game" tabindex="0" aria-label="Game world. Arrow keys walk, Enter interacts, N walks to the next stop, M opens the menu."></canvas>
+
+  <main id="title">
+    <h1>{{ me.name }}</h1>
+    <p class="subtitle">Career quest</p>
+    <button type="button" id="start" disabled>Loading</button>
+    <p class="title-links">
+      <a href="{{ site.baseurl }}/">Read the CV instead</a>
+      {%- if site.games.size > 1 %}
+      <a href="{{ site.baseurl }}/play/">More games</a>
+      {%- endif %}
+      <button type="button" class="sound" aria-pressed="true">Sound: on</button>
+    </p>
+    <p class="keys only-mouse"><kbd>Arrows</kbd> walk <kbd>Enter</kbd> talk <kbd>N</kbd> next stop <kbd>M</kbd> menu</p>
+    <p class="keys only-touch">Tap where you want to go</p>
+    <p class="failure">The 3D world could not start in this browser. <a href="{{ site.baseurl }}/">The CV has everything in it.</a></p>
+    <noscript><p class="failure shown">The game needs JavaScript. <a href="{{ site.baseurl }}/">The CV has everything in it.</a></p></noscript>
+  </main>
+
+  <div id="hud">
+    <div class="status"><span id="badges" role="img"></span><span class="dex-pill">Stackdex <b id="dex-count"></b></span></div>
+    <button type="button" id="menu-btn">Menu</button>
+    <button type="button" id="next"><small>Walk to next stop</small><span id="next-name"></span></button>
+    <div id="banner" aria-hidden="true"></div>
+    <div id="prompt" hidden aria-hidden="true"><span id="prompt-text"></span></div>
+  </div>
+
+  <div id="foe" hidden>
+    <strong id="foe-name"></strong><small id="foe-kind"></small>
+    <div class="hp" aria-hidden="true"><i id="foe-hp"></i></div>
+  </div>
+
+  <section id="dialog" aria-label="Dialogue" hidden>
+    <p id="dialog-name" hidden></p>
+    <p id="dialog-text" aria-hidden="true"></p>
+    <div id="dialog-extra"></div>
+  </section>
+  <p id="live" class="sr-only" aria-live="polite"></p>
+
+  <dialog id="menu" aria-labelledby="menu-title">
+    <header><h2 id="menu-title">Menu</h2><button type="button" id="menu-close">Close</button></header>
+    <h3>Travel to</h3>
+    <div id="travel"></div>
+    <h3>Stackdex</h3>
+    <ul id="dex"></ul>
+    <footer>
+      <a href="{{ site.baseurl }}/">Read the CV</a>
+      <button type="button" class="sound" aria-pressed="true">Sound: on</button>
+      <button type="button" id="reset">Start over</button>
+    </footer>
+  </dialog>
+
+  <div id="curtain" aria-hidden="true"></div>

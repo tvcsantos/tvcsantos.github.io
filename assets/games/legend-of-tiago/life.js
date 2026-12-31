@@ -1,6 +1,6 @@
 // Small things that make the island feel lived in: gulls, butterflies, falling
 // petals, chimney smoke and a sailing boat that never comes ashore.
-import * as THREE from './lib/three.min.js';
+import * as T from './lib/three.min.js';
 import { U, CLOUD_GLSL, Builder, cyl, cone, sph, box, toon, damp, dampAngle, rng } from './gfx.js';
 import { ground } from './terrain.js';
 import { CORAL } from './models.js';
@@ -8,12 +8,12 @@ import { CORAL } from './models.js';
 const PI = Math.PI;
 
 function gull() {
-  const root = new THREE.Group(), b = new Builder();
+  const root = new T.Group(), b = new Builder();
   b.add(sph(0.16, 12, 8), 0xffffff, [0, 0, 0], [0, 0, 0], [0.8, 0.75, 2]); b.add(sph(0.1, 10, 8), 0xffffff, [0, 0.07, 0.32]); b.add(cone(0.035, 0.14, 6), 0xf2a53a, [0, 0.06, 0.46], [PI / 2, 0, 0]); b.add(cone(0.12, 0.22, 4), 0xdfe8ea, [0, 0, -0.36], [-PI / 2, 0, 0], [1.2, 1, 0.3]);
   root.add(b.mesh());
   const wings = [-1, 1].map((s) => {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.13, s * 0.5, 0.07, 0.17, 0, 0, -0.13, s * 0.5, 0.07, 0.17, s * 1.05, 0, -0.1, 0, 0, -0.13], 3)); g.computeVertexNormals();
-    const w = new THREE.Mesh(g, toon({ color: 0xf4f8f8, side: THREE.DoubleSide, rim: 0 })); w.castShadow = true; root.add(w); return w;
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0.13, s * 0.5, 0.07, 0.17, 0, 0, -0.13, s * 0.5, 0.07, 0.17, s * 1.05, 0, -0.1, 0, 0, -0.13], 3)); g.computeVertexNormals();
+    const w = new T.Mesh(g, toon({ color: 0xf4f8f8, side: T.DoubleSide, rim: 0 })); w.castShadow = true; root.add(w); return w;
   });
   return { root, wings };
 }
@@ -21,9 +21,9 @@ function gull() {
 function boat() {
   const b = new Builder();
   b.add(sph(1, 20, 10), [0x7a4b2c, 0xa8744a], [0, 0.1, 0], [0, 0, 0], [0.75, 0.55, 2.2]); b.add(box(0.12, 0.08, 4), 0x6d4527, [0, 0.62, 0]); b.add(cyl(0.05, 0.07, 4.4, 8), 0x6d4527, [0, 2.4, 0.3]);
-  const g = new THREE.Group(); g.add(b.mesh());
+  const g = new T.Group(); g.add(b.mesh());
   for (const [pts, c] of [[[0, 4.4, 0.25, 0, 0.9, 0.25, 0.5, 0.9, -1.9], 0xfff6df], [[0, 4.1, 0.4, 0, 0.9, 0.4, 0.3, 0.9, 1.9], CORAL]]) {
-    const s = new THREE.BufferGeometry(); s.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); s.computeVertexNormals(); g.add(new THREE.Mesh(s, toon({ color: c, side: THREE.DoubleSide, rim: 0 })));
+    const s = new T.BufferGeometry(); s.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); s.computeVertexNormals(); g.add(new T.Mesh(s, toon({ color: c, side: T.DoubleSide, rim: 0 })));
   }
   return g;
 }
@@ -32,16 +32,16 @@ export function buildLife(scene, { blossoms, quality }) {
   const R = rng(41);
   const gulls = Array.from({ length: 6 }, (_, i) => { const g = gull(); scene.add(g.root); const a = i * 1.05; return { ...g, cx: Math.cos(a) * 58, cz: Math.sin(a) * 58, r: 12 + R() * 14, y: 13 + R() * 9, v: (0.2 + R() * 0.12) * (i % 2 ? 1 : -1), p: R() * 6 }; });
 
-  const wing = new THREE.CircleGeometry(0.11, 10).scale(0.8, 1.15, 1).translate(0.085, 0, 0).rotateX(-PI / 2);
+  const wing = new T.CircleGeometry(0.11, 10).scale(0.8, 1.15, 1).translate(0.085, 0, 0).rotateX(-PI / 2);
   const flies = Array.from({ length: quality.low ? 6 : 12 }, (_, i) => {
-    const root = new THREE.Group(), m = toon({ color: [0xffd34d, 0xff8fb0, 0x8fc4ff, 0xffffff][i % 4], side: THREE.DoubleSide, rim: 0 });
-    const l = new THREE.Mesh(wing, m), r = new THREE.Mesh(wing, m); r.scale.x = -1; root.add(l, r); scene.add(root);
-    return { root, l, r, p: R() * 9, yaw: R() * 6, at: new THREE.Vector3(999, 0, 0), to: 0 };
+    const root = new T.Group(), m = toon({ color: [0xffd34d, 0xff8fb0, 0x8fc4ff, 0xffffff][i % 4], side: T.DoubleSide, rim: 0 });
+    const l = new T.Mesh(wing, m), r = new T.Mesh(wing, m); r.scale.x = -1; root.add(l, r); scene.add(root);
+    return { root, l, r, p: R() * 9, yaw: R() * 6, at: new T.Vector3(999, 0, 0), to: 0 };
   });
 
   // Puffs rise from the four village chimneys.
-  const pipes = [[-8, 55, PI / 2, 5.4], [-13.5, 21, 2.2, 5.4], [13.5, 20.5, -2.3, 4.6], [-14, 0, 1.0, 5]].map(([x, z, r, w]) => { const lx = w * 0.27, lz = -0.7; return new THREE.Vector3(x + lx * Math.cos(r) + lz * Math.sin(r), ground(x, z) + 4.7, z - lx * Math.sin(r) + lz * Math.cos(r)); });
-  const N = 11, puff = new THREE.ShaderMaterial({
+  const pipes = [[-8, 55, PI / 2, 5.4], [-13.5, 21, 2.2, 5.4], [13.5, 20.5, -2.3, 4.6], [-14, 0, 1.0, 5]].map(([x, z, r, w]) => { const lx = w * 0.27, lz = -0.7; return new T.Vector3(x + lx * Math.cos(r) + lz * Math.sin(r), ground(x, z) + 4.7, z - lx * Math.sin(r) + lz * Math.cos(r)); });
+  const N = 11, puff = new T.ShaderMaterial({
     uniforms: U, transparent: true, depthWrite: false,
     // Each instance holds its chimney's place, and in the diagonal its phase and its seed.
     vertexShader: `varying vec2 vP; varying float vK, vS; uniform float uTime;
@@ -58,11 +58,11 @@ export function buildLife(scene, { blossoms, quality }) {
         gl_FragColor = vec4(mix(uCloudS, uCloudL, lit), a);
         #include <colorspace_fragment>
       }`,
-  }), smoke = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), puff, pipes.length * N), mt = new THREE.Matrix4();
+  }), smoke = new T.InstancedMesh(new T.PlaneGeometry(2, 2), puff, pipes.length * N), mt = new T.Matrix4();
   pipes.forEach((p, i) => { for (let j = 0; j < N; j++) smoke.setMatrixAt(i * N + j, mt.makeScale(j / N + i * 0.31, R(), 1).setPosition(p)); }); smoke.frustumCulled = false; scene.add(smoke);
 
   const ship = boat(); scene.add(ship);
-  const spot = new THREE.Vector3(); let petal = 0;
+  const spot = new T.Vector3(); let petal = 0;
 
   return (dt, t, hero, fx) => {
     const day = U.uNight.value < 0.5;

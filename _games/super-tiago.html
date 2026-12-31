@@ -1,0 +1,81 @@
+---
+title: Super Tiago
+description: Run and jump through my career in a 3D platform game.
+cta: Play my career as a platform game
+order: 2
+theme_color: "#1d1b3a"
+font: lilita-one-latin-400-normal.woff2
+---
+{%- assign me = site.data.data.sidebar -%}
+{%- assign first = me.name | split: ' ' | first -%}
+  <canvas id="game" tabindex="-1" aria-label="Platform game. Left and right arrows move, Space jumps, Down pounds the ground, Escape opens the menu."></canvas>
+
+  <div id="hud" hidden>
+    <p class="chip"><i class="coin" aria-hidden="true"></i><span class="sr-only">Coins</span> <b id="coins">0</b></p>
+    <p class="chip" id="skill-chip"><i class="braces" aria-hidden="true">{ }</i><span class="sr-only">Skills</span> <b id="skills">0/0</b></p>
+    <p class="chip" id="medal-chip"><i class="star" aria-hidden="true"></i><span class="sr-only">Medals</span> <b id="medals">0/3</b></p>
+    <p class="chip where"><span id="where">World 1</span> <b id="year"></b></p>
+    <button type="button" class="chip sound" aria-pressed="true">Sound on</button>
+    <button type="button" class="chip" id="open-menu">Menu</button>
+  </div>
+
+  <main id="title">
+    <h1 aria-label="Super {{ first }}"><span class="super" aria-hidden="true">Super</span><span class="name" id="logo" aria-hidden="true">{{ first }}</span></h1>
+    <p class="lead">{{ me.name }}, {{ me.tagline }}. My CV as a platform game.</p>
+    <button type="button" id="start" class="big" disabled>Loading</button>
+    <p class="links">
+      <button type="button" id="fresh" hidden>Start over</button>
+      <button type="button" class="sound" aria-pressed="true">Sound on</button>
+      <a href="{{ site.baseurl }}/">Read the CV instead</a>
+      {%- if site.games.size > 1 %}
+      <a href="{{ site.baseurl }}/play/">More games</a>
+      {%- endif %}
+    </p>
+    <p class="keys"><kbd>←</kbd> <kbd>→</kbd> move <kbd>Space</kbd> jump <kbd>↓</kbd> pound</p>
+    <p class="failure">The 3D game could not start in this browser. <a href="{{ site.baseurl }}/">The CV has everything in it.</a></p>
+    <noscript><p class="failure shown">The game needs JavaScript. <a href="{{ site.baseurl }}/">The CV has everything in it.</a></p></noscript>
+  </main>
+
+  <section id="card" aria-live="polite" hidden></section>
+  <p id="toast" role="status"></p>
+
+  <div id="touch" aria-hidden="true">
+    <button type="button" data-key="left" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15 3v14L3 10z"/></svg></button>
+    <button type="button" data-key="right" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3v14l12-7z"/></svg></button>
+    <button type="button" data-key="down" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14l-7 12z"/></svg></button>
+    <button type="button" data-key="jump" tabindex="-1">Jump</button>
+  </div>
+
+  <div id="iris" aria-hidden="true"></div>
+  <div id="intro" aria-live="polite"></div>
+
+  <section id="end" aria-labelledby="end-title" hidden>
+    <h2 id="end-title">Course clear</h2>
+    <p id="score"></p>
+    <p id="praise" hidden>You found everything. There is nothing left to hide from you.</p>
+    <p>That is the whole career so far. If you would like to talk about the next level, here is how to reach me.</p>
+    <p class="actions">
+      {% if me.email %}<a class="big" href="mailto:{{ me.email }}">Email me</a>{% endif %}
+      {% if me.linkedin %}<a href="https://linkedin.com/in/{{ me.linkedin }}" target="_blank" rel="noopener noreferrer">LinkedIn</a>{% endif %}
+      {% if me.github %}<a href="https://github.com/{{ me.github }}" target="_blank" rel="noopener noreferrer">GitHub</a>{% endif %}
+      {% if me.pdf %}<a href="{{ site.baseurl }}{{ me.pdf }}" target="_blank" rel="noopener noreferrer">Resume PDF</a>{% endif %}
+      <a href="{{ site.baseurl }}/">Read the CV</a>
+      <button type="button" id="again">Play again</button>
+    </p>
+  </section>
+
+  <dialog id="menu" aria-labelledby="menu-title">
+    <header>
+      <h2 id="menu-title">Paused</h2>
+      <button type="button" class="sound" aria-pressed="true">Sound on</button>
+      <button type="button" id="resume" class="big" autofocus>Resume</button>
+    </header>
+    <h3>Go to world</h3>
+    <ol id="worlds"></ol>
+    <h3>Skills found</h3>
+    <ul id="found"></ul>
+    <footer>
+      <a href="{{ site.baseurl }}/">Read the CV</a>
+      {% if me.pdf %}<a href="{{ site.baseurl }}{{ me.pdf }}" target="_blank" rel="noopener noreferrer">Resume PDF</a>{% endif %}
+    </footer>
+  </dialog>

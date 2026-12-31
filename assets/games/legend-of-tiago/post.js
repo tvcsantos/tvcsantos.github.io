@@ -1,17 +1,17 @@
 // Post-processing: contact shading, bloom, sun shafts and the final grade.
-import * as THREE from './lib/three.min.js';
+import * as T from './lib/three.min.js';
 import { U } from './gfx.js';
 
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-const target = (w, h, opts = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, ...opts });
+const target = (w, h, opts = {}) => new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, ...opts });
 
 export class Post {
   constructor(renderer, quality) {
     this.r = renderer; this.low = quality.low;
-    this.scene = new THREE.Scene(); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.scene.add(this.quad);
-    const pass = (uniforms, frag) => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: frag, depthTest: false, depthWrite: false });
-    const t = () => ({ value: null }), v2 = () => ({ value: new THREE.Vector2() });
+    this.scene = new T.Scene(); this.cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.quad = new T.Mesh(new T.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.scene.add(this.quad);
+    const pass = (uniforms, frag) => new T.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: frag, depthTest: false, depthWrite: false });
+    const t = () => ({ value: null }), v2 = () => ({ value: new T.Vector2() });
 
     this.bright = pass({ tMap: t(), px: v2() }, `varying vec2 vUv; uniform sampler2D tMap; uniform vec2 px;
       vec3 b(vec2 o) { vec3 c = clamp(texture2D(tMap, vUv + o * px).rgb, 0.0, 6.0); if (!(c.r + c.g + c.b >= 0.0)) c = vec3(0.0); float l = max(c.r, max(c.g, c.b)); return c * smoothstep(0.86, 1.5, l) / (1.0 + l * 0.25); }
@@ -22,7 +22,7 @@ export class Post {
       void main() { vec3 c = vec3(0.0); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { float w = (2.0 - abs(float(x))) * (2.0 - abs(float(y))); c += texture2D(tMap, vUv + vec2(float(x), float(y)) * px).rgb * w; } gl_FragColor = vec4(c / 16.0 * 0.85 + texture2D(tAdd, vUv).rgb, 1.0); }`);
 
     // Half-resolution contact shading from depth.
-    this.ao = pass({ tDepth: t(), px: v2(), inv: { value: new THREE.Matrix4() }, proj: { value: new THREE.Matrix4() } }, `varying vec2 vUv; uniform highp sampler2D tDepth; uniform vec2 px; uniform mat4 inv, proj;
+    this.ao = pass({ tDepth: t(), px: v2(), inv: { value: new T.Matrix4() }, proj: { value: new T.Matrix4() } }, `varying vec2 vUv; uniform highp sampler2D tDepth; uniform vec2 px; uniform mat4 inv, proj;
       // Read at pixel centres: depth taken between pixels rounds unevenly and stripes the ground.
       vec3 vp(vec2 u) { vec2 s = vec2(textureSize(tDepth, 0)); u = (floor(u * s + 0.01) + 0.5) / s; vec4 p = inv * vec4(vec3(u, texture2D(tDepth, u).r) * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
       void main() {
@@ -38,12 +38,12 @@ export class Post {
         gl_FragColor = vec4(vec3(1.0 - clamp(a / 10.0 * 2.1, 0.0, 0.75) * smoothstep(90.0, 45.0, -p.z)), 1.0);
       }`);
     // Light streaming past whatever covers the sun.
-    this.shaft = pass({ tDepth: t(), sun: { value: new THREE.Vector3() } }, `varying vec2 vUv; uniform highp sampler2D tDepth; uniform vec3 sun;
+    this.shaft = pass({ tDepth: t(), sun: { value: new T.Vector3() } }, `varying vec2 vUv; uniform highp sampler2D tDepth; uniform vec3 sun;
       void main() { vec2 d = (sun.xy - vUv) / 26.0; float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), s = 0.0, w = 1.0; vec2 u = vUv + d * n;
         for (int i = 0; i < 26; i++) { vec2 in01 = step(vec2(0.0), u) * step(u, vec2(1.0)); s += step(0.99985, texture2D(tDepth, clamp(u, 0.0, 1.0)).r) * w * mix(0.35, 1.0, in01.x * in01.y) * smoothstep(0.75, 0.0, distance(u, sun.xy)); w *= 0.955; u += d; }
         gl_FragColor = vec4(vec3(s / 16.0 * sun.z), 1.0); }`);
 
-    this.final = pass({ tMap: t(), tBloom: t(), tAO: t(), tShaft: t(), px: v2(), uFocus: { value: 0 }, tDepth: t(), inv: { value: new THREE.Matrix4() }, uSunCol: U.uSunCol, uNight: U.uNight, uHurt: { value: 0 }, tSoft: t() }, `varying vec2 vUv; uniform sampler2D tMap, tBloom, tAO, tShaft, tSoft; uniform highp sampler2D tDepth; uniform vec2 px; uniform vec3 uSunCol; uniform float uNight, uHurt, uFocus; uniform mat4 inv;
+    this.final = pass({ tMap: t(), tBloom: t(), tAO: t(), tShaft: t(), px: v2(), uFocus: { value: 0 }, tDepth: t(), inv: { value: new T.Matrix4() }, uSunCol: U.uSunCol, uNight: U.uNight, uHurt: { value: 0 }, tSoft: t() }, `varying vec2 vUv; uniform sampler2D tMap, tBloom, tAO, tShaft, tSoft; uniform highp sampler2D tDepth; uniform vec2 px; uniform vec3 uSunCol; uniform float uNight, uHurt, uFocus; uniform mat4 inv;
       float ao() { float s = 0.0; for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) s += texture2D(tAO, vUv + (vec2(float(x), float(y)) - 1.5) * px * 2.0).r; return s / 16.0; }
       void main() {
         vec3 c = texture2D(tMap, vUv).rgb; if (!(c.r + c.g + c.b >= 0.0)) c = vec3(0.0); c = max(c, 0.0);
@@ -65,7 +65,7 @@ export class Post {
         gl_FragColor = vec4(g, 1.0);
       }`);
     if (!this.low) this.final.defines = { FULL: 1 };
-    this.sun = new THREE.Vector3();
+    this.sun = new T.Vector3();
   }
 
   detail(low) { this.low = low; this.final.defines = low ? {} : { FULL: 1 }; this.final.needsUpdate = true; }
@@ -73,7 +73,7 @@ export class Post {
   size(w, h) {
     [this.main, this.aoRT, this.shaftRT, ...(this.mips || []), ...(this.ups || [])].forEach((r) => { r?.depthTexture?.dispose(); r?.dispose(); });
     this.main = target(w, h, { depthBuffer: true, samples: this.low ? 2 : 4 });
-    if (!this.low) { this.main.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); this.aoRT = target(w >> 1, h >> 1, { type: THREE.UnsignedByteType }); this.shaftRT = target(w >> 2, h >> 2, { type: THREE.UnsignedByteType }); }
+    if (!this.low) { this.main.depthTexture = new T.DepthTexture(w, h, T.UnsignedIntType); this.aoRT = target(w >> 1, h >> 1, { type: T.UnsignedByteType }); this.shaftRT = target(w >> 2, h >> 2, { type: T.UnsignedByteType }); }
     this.mips = []; for (let i = 0, a = w >> 1, b = h >> 1; i < (this.low ? 4 : 5); i++, a >>= 1, b >>= 1) this.mips.push(target(Math.max(2, a), Math.max(2, b)));
     this.upRT = null; this.ups = this.mips.slice(0, -1).map((m) => target(m.width, m.height));
   }
@@ -90,7 +90,7 @@ export class Post {
     const f = this.final.uniforms;
     if (!this.low) {
       const d = this.main.depthTexture, a = this.ao.uniforms; a.tDepth.value = d; a.px.value.set(1 / this.aoRT.width, 1 / this.aoRT.height); a.inv.value.copy(camera.projectionMatrixInverse); a.proj.value.copy(camera.projectionMatrix); this.draw(this.ao, this.aoRT);
-      const s = this.sun.copy(U.uSun.value).multiplyScalar(400).add(camera.position), dir = camera.getWorldDirection(new THREE.Vector3()).dot(U.uSun.value); s.project(camera);
+      const s = this.sun.copy(U.uSun.value).multiplyScalar(400).add(camera.position), dir = camera.getWorldDirection(new T.Vector3()).dot(U.uSun.value); s.project(camera);
       const p = this.shaft.uniforms; p.tDepth.value = d; p.sun.value.set(s.x * 0.5 + 0.5, s.y * 0.5 + 0.5, dir > 0.1 ? Math.min(1, (dir - 0.1) * 1.6) * Math.max(0, 1 - Math.max(0, Math.max(Math.abs(s.x), Math.abs(s.y)) - 1) * 0.9) : 0); this.draw(this.shaft, this.shaftRT);
       f.tAO.value = this.aoRT.texture; f.tShaft.value = this.shaftRT.texture; f.tDepth.value = d; f.inv.value.copy(camera.projectionMatrixInverse);
     }

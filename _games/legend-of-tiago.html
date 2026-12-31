@@ -1,41 +1,24 @@
 ---
-layout: null
-permalink: /quest/
+title: The Legend of Tiago
+description: Explore my career as an island in a small 3D adventure game.
+cta: Play my career as an adventure
+order: 3
+theme_color: "#1d2b33"
+font: almendra-latin-700-normal.woff2
 ---
-{%- assign cv = site.data.data -%}
-{%- assign first_name = cv.sidebar.name | split: ' ' | first -%}
-{%- assign base = site.baseurl | append: '/assets/quest' -%}
-{%- assign v = site.time | date: '%s' -%}
-{%- assign scripts = site.static_files | where_exp: 'f', "f.path contains '/assets/quest/'" | where: 'extname', '.js' | where_exp: 'f', "f.basename != 'main'" -%}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>The Legend of {{ first_name }}: a CV adventure</title>
-  <meta name="description" content="Explore the career of {{ cv.sidebar.name }}, {{ cv.sidebar.tagline }}, as a small 3D adventure game.">
-  <meta name="theme-color" content="#1d2b33">
-  <meta property="og:title" content="The Legend of {{ first_name }}: a CV adventure">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="{{ site.url }}{{ site.baseurl }}/quest/">
-  <meta property="og:description" content="Explore the career of {{ cv.sidebar.name }}, {{ cv.sidebar.tagline }}, as a small 3D adventure game.">
-  <meta property="og:image" content="{{ site.url }}{{ base }}/share.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="A small hero with a red scarf looks out over a 3D island">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="canonical" href="{{ site.url }}{{ site.baseurl }}/quest/">
-  <link rel="icon" href="{{ site.baseurl }}/favicon.ico">
-  {%- comment %} Every module carries the version, so a new release never runs with old files from the browser's cache. {% endcomment %}
-  <script type="importmap">{"imports":{ {%- for f in scripts -%}"{{ site.baseurl }}{{ f.path }}":"{{ site.baseurl }}{{ f.path }}?v={{ v }}"{% unless forloop.last %},{% endunless %}{%- endfor -%} }}</script>
-  <link rel="preload" href="{{ base }}/fonts/almendra-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="modulepreload" href="{{ base }}/main.js?v={{ v }}">
-  {%- for f in scripts %}
-  <link rel="modulepreload" href="{{ site.baseurl }}{{ f.path }}?v={{ v }}">
-  {%- endfor %}
-  <link rel="stylesheet" href="{{ base }}/quest.css?v={{ v }}">
-</head>
-<body class="is-title">
+{%- assign first_name = site.data.data.sidebar.name | split: ' ' | first -%}
+  <script>
+    document.body.className = 'is-title';
+    // A file that never arrived, or does not fit the others: offer another try instead of loading forever.
+    function lost(e) {
+      if (e.target !== window && e.target.tagName !== 'SCRIPT') return;
+      var b = document.getElementById('start');
+      document.querySelector('.title-text').textContent = 'Part of the island did not arrive. Check the connection and try again.';
+      document.querySelectorAll('.keys, .keys-touch').forEach(function (k) { k.hidden = true; });
+      b.textContent = 'Try again'; b.disabled = false; b.onclick = function () { location.reload(); };
+    }
+    addEventListener('error', lost, true); // main.js takes over once it runs
+  </script>
   <main>
   <canvas id="view" tabindex="-1" aria-label="A 3D island where each landmark is a part of {{ first_name }}'s career"></canvas>
   <div id="fade" class="fade" aria-hidden="true"></div>
@@ -47,6 +30,9 @@ permalink: /quest/
       <button type="button" id="start" class="btn btn-main" disabled>Raising the island…</button>
       <button type="button" id="restart" class="btn" hidden>Start over</button>
       <a class="btn" href="{{ site.baseurl }}/">Read the plain CV</a>
+      {%- if site.games.size > 1 %}
+      <a class="btn" href="{{ site.baseurl }}/play/">More games</a>
+      {%- endif %}
     </div>
     <dl class="keys keys-desktop">
       <div><dt><kbd data-k="W">W</kbd><kbd data-k="A">A</kbd><kbd data-k="S">S</kbd><kbd data-k="D">D</kbd></dt><dd>Move</dd></div>
@@ -129,18 +115,3 @@ permalink: /quest/
       </dl>
     </section>
   </dialog>
-
-  <script type="application/json" id="cv-data">{{ cv | jsonify | replace: '</', '<\/' }}</script>
-  <script>
-    // A file that never arrived, or does not fit the others: offer another try instead of loading forever.
-    function lost() {
-      var b = document.getElementById('start');
-      document.querySelector('.title-text').textContent = 'Part of the island did not arrive. Check the connection and try again.';
-      document.querySelectorAll('.keys, .keys-touch').forEach(function (k) { k.hidden = true; });
-      b.textContent = 'Try again'; b.disabled = false; b.onclick = function () { location.reload(); };
-    }
-    addEventListener('error', lost); // main.js takes over once it runs
-  </script>
-  <script type="module" src="{{ base }}/main.js?v={{ v }}" onerror="lost()"></script>
-</body>
-</html>
